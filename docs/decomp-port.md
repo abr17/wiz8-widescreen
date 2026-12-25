@@ -561,7 +561,7 @@ zeroing `m_target` in the player constructor, see below).
 | `W8BinkVideo::W8BinkVideo` | `Bink.cpp` | `m_target` (+8) not initialized | `m_target(0)`; without a "screen" the player writes the frame into the 2D canvas (`LockPrimarySurface` - the central 640x480 window) and marks the changed rectangles |
 | `IntroScreenFrame` | `IntroScreen.cpp` | the movie screen does not draw the frame (frames went straight to video memory) | while `gpVideo` is alive - `RenderFrame()`, the frame is shown through the 2D canvas centered, like any screen |
 | `IntroScreenEnter` | `IntroScreen.cpp` | — | since 1.0.3, in every display mode: turns the 2D layer's alpha test off (`SetPrimarySurfaceTextureHint2Enabled(false)`) and marks the whole canvas for upload. The player writes 5:5:5 pixels with bit 15 clear; entered straight from the main game (the video of the Dark Savant ending, `darkend.bik`) the layer was still in the game's 1-bit-alpha mode, where such pixels are holes, and the video played without a picture (1.0.2 has the fault). `MainGameScreenEnter` turns the test on again |
-| `WindowProcedure` | `sgp\sgp.cpp` | — | on `WM_ACTIVATEAPP(TRUE)` and `WM_SETFOCUS` reset `gfShiftState/gfCtrlState/gfAltState` and `gfKeyState[VK_SHIFT/VK_CONTROL/VK_MENU]` (in the GOG exe 0x6F04EA, 0x6F0508, 0x6F051C, 0x6F0530..32) - Alt does not "stick" after Alt+Tab |
+| `WindowProcedure` | `sgp\sgp.cpp` | — | on `WM_ACTIVATEAPP(TRUE)` and `WM_SETFOCUS` reset `gfShiftState/gfCtrlState/gfAltState` and `gfKeyState[VK_SHIFT/VK_CONTROL/VK_MENU]` (in the GOG exe 0x6F04EA, 0x6F0508, 0x6F051C, 0x6F0530..32) - Alt does not "stick" after Alt+Tab. Until 1.0.3 in borderless only, since 1.0.4 in every display mode |
 
 ### The Russian translation's intro movies (`Data\Flics\Intro`)
 
