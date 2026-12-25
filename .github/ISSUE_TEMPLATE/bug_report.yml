@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Patch version
-      description: The main menu shows it in the top right corner, for example "Widescreen v1.0.3".
+      description: The main menu shows it in the top right corner, for example "Widescreen v1.0.4".
     validations:
       required: true
   - type: dropdown

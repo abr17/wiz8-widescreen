@@ -157,7 +157,7 @@ powershell -File scripts\hybrid\build_hybrid.ps1 -Install   # + copy both files 
 The source is `decomp\` (the game code with our changes, [decomp-fork.md](decomp-fork.md)).
 `scripts\hybrid\transplant_wide.json` (the default config) lists which source files are
 compiled (`units`, `auto_units`) and which original functions are replaced (`transplant`,
-290 addresses in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1). Everything else in the DLL is bound
+296 addresses in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1). Everything else in the DLL is bound
 to the original exe's own functions and data. Needs `Tools\msvc` and `build\vc2022\*.lib` from the port build.
 Details: [hybrid.md](hybrid.md).
 
@@ -306,15 +306,15 @@ by older installers; `*format=2` when uninstall must change) are in the comment 
 experimental category), `Data\OPTIONS\FALCON.STI` (the exit screen, which the Russian
 translation's data lacks), the animated menu video `Data\WIDE\MENU_ANIM.AVI`
 ([experimental.md](experimental.md)), laid out like the game folder. It is not in git (it is made from the game's art). Fill it from a released zip
-(from the release page, or `release\` locally), 1.0.2 or later. Older zips do not give a
-complete `assets\`: the 1.0.1 zip lacks 8 files (`Data\WIDE\STRETCH\S0F9_0_4_768.STI` and
-`S0F9_0_4_856.STI`, the 5 experimental Options `.STI` and `MENU_ANIM.AVI`) and has the old
-AI-painted `Data\WIDE\WIDEFRAME_768.STI` and `WIDEFRAME_856.STI` (1.0.2 has the native marble
-ones). The package script stops only when one of the 6 experimental files is missing:
+(from the release page, or `release\` locally), 1.0.4 or later. Older zips do not give a
+complete `assets\`: they lack the art of the 21:9, 32:9 and 3:2 canvases and the one set of 1708
+pixel wide pictures ([wide-canvas.md](wide-canvas.md), "Ultrawide and 3:2 canvases"), and hold the
+`_768` and `_856` pictures it replaced. The package script stops when the menu, a loading screen,
+the wings, the lock panel or the experimental art is missing, and leaves the replaced pictures out:
 
 ```powershell
-pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.2.zip              # assets\ only
-pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.2.zip -Binaries    # + prebuilt DLLs
+pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.4.zip              # assets\ only
+pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.4.zip -Binaries    # + prebuilt DLLs
 ```
 
 It copies `files\Data\` into `assets\` (nothing else: the dgVoodoo files of the zips up to 1.0.2

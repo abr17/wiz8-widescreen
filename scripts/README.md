@@ -23,7 +23,7 @@ Most scripts print usage in their header comment.
 |---|---|
 | `build_hybrid.ps1 [-Install] [-NoCompile] [-Config file]` | entry point; builds `build\hybrid\wiz8hy.dll` + `wiz8hy_hooks.txt` |
 | `build_hybrid.py`, `coff.py` | the build itself: compile, rewrite COFF objects to bind to original addresses, link |
-| `transplant_wide.json` | **the release config**: units to compile and the 290 original functions to replace |
+| `transplant_wide.json` | **the release config**: units to compile and the 296 original functions to replace |
 | `try_hybrid.ps1` | start the original exe in `games\work` with the hybrid, optionally load a save, print logs |
 | `hy_screens.ps1`, `hy_play.ps1` | screenshots / mouse helpers for the hybrid driven through the in-game test stand |
 | `stack_retail.ps1`, `symbolize.py` | dump and symbolize the main-thread stack of a hung game (original + `wiz8hy.map`) |
@@ -63,6 +63,7 @@ See [docs/testing.md](../docs/testing.md), "Linux / Proton bench".
 | `native_wings.py` | `assets\Data\WIDE\WIDEFRAME_720/768/856.STI` since 1.0.2 (side wings stitched from the game's own marble; 1.0.2 and 1.0.3 with `--edge makewings`); with `--wide` the ultrawide `WIDEFRAME_1144/1704/1708.STI` and `WIDEFRAME856_1144/1704/1708.STI`, and `BAREWALL_1708.STI`, the undressed marble for `hud_gaps.py` (not shipped); output in `build\tmp\native-wings\` |
 | `wing_reliefs.py` | used by `native_wings.py`: the dressing of every wing (shade, the gap beside the window and its shadow, the moulding round the slab) and the game's stone dragon in the 21:9 and 32:9 wings (the 1144 and 1704 files) |
 | `hud_gaps.py` | `assets\Data\WIDE\HUDGAPS_1144/1704/1708.STI`: the niches (on 32:9 with a dragon) and the stone between the middle of the main screen's HUD and its edge parts on canvases wider than 16:9; its stone is `BAREWALL_1708.STI` of `native_wings.py --wide` (`--marble`) |
+| `hud_frame.py` | `assets\Data\WIDE\HUDFRAME_1704.STI`: the moulding round the 3D view beside a HUD narrower than the screen |
 | `find_slice.py` | finds a self-tiling slice of an image |
 | `artkit.py`, `sti8.py` | libraries: PNG and 16-bit STI read/write, 8-bit STI decode |
 

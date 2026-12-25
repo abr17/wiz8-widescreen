@@ -14,7 +14,7 @@ see [building.md](building.md)). The list is `scripts\hybrid\transplant_wide.jso
 
 * `units` and `auto_units` - files from `decomp\src` that are compiled in full;
 * `transplant` - addresses of original functions that are replaced by versions from `decomp`
-  (290 of them in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1);
+  (296 of them in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1);
 * `mods_not_transplanted` - functions that carry a "Mod" comment in `decomp` and are deliberately
   not replaced, each with the reason (`"address": "reason"`); see "How to change a game function";
 * `dll_owned_globals` - original variables that deliberately live in the DLL (the enlarged
@@ -192,8 +192,8 @@ GUIDs are byte-identical, the rest start at zero, and no DLL code uses
    frame limit. Log: `wiz8hy.log`; on a crash the addresses are written there too (they are
    translated into names by `scripts\hybrid\symbolize.py`).
 4. The hybrid reads the widescreen settings from `wiz8wide.ini` (`[Canvas]`, `[Display]`:
-   window mode, resolution, MaxFps, ViewDistance, ViewDistanceUnlimited) - the same file as the port; they are also changed by
-   the "Video" pages in the game options (view distance on page 1, display mode and resolution on page 2, the frame rate limit on page 3). Log: `wiz8wide.log`.
+   window mode, resolution, MaxFps, MaxHudAspect, ViewDistance, ViewDistanceUnlimited) - the same file as the port; they are also changed by
+   the "Video" pages in the game options (view distance on page 1, display mode and resolution on page 2, the frame rate limit and the HUD width on page 3). Log: `wiz8wide.log`.
 
 Trial run: `powershell -File scripts\hybrid\try_hybrid.ps1 [-Save "444"] [-Off]`.
 

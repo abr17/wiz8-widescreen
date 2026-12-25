@@ -1,10 +1,10 @@
 # Wizardry 8 Widescreen
 
 Native widescreen patch for **Wizardry 8** (GOG / Steam version 1.2.4, both ship the same
-`Wiz8.exe`). The 2D interface and the 3D view are drawn wide (16:9, 16:10, 3:2 and the
-original 4:3), with new wide loading screens, borderless / window / fullscreen modes and
-display settings inside the game. Current release: **1.0.3**, see
-[docs/releases/1.0.3.md](docs/releases/1.0.3.md).
+`Wiz8.exe`). The 2D interface and the 3D view are drawn wide (32:9, 21:9, 16:9, 16:10, 3:2
+and the original 4:3), with new wide loading screens, borderless / window / fullscreen modes
+and display settings inside the game. Current release: **1.0.4**, see
+[docs/releases/1.0.4.md](docs/releases/1.0.4.md).
 
 The original `Wiz8.exe` is never modified.
 
@@ -17,7 +17,7 @@ scaled to fit.
 What it was tested on: one laptop with an NVIDIA RTX 4080 under Windows 11, where the game was
 played, and Windows Sandbox for the automated checks. AMD and Intel cards, integrated
 graphics, a card that has only feature level 10_0 or 10_1, and Windows 7, 8 and 10 were not
-tried ([docs/releases/1.0.3.md](docs/releases/1.0.3.md) has the details).
+tried ([docs/releases/1.0.4.md](docs/releases/1.0.4.md) has the details).
 
 Wine and Proton (Linux): run `Wiz8WideSetup.exe` with Wine or Proton, in any Wine prefix, and
 press Install; no launch option is needed ([docs/loader.md](docs/loader.md), "Wine and
@@ -25,7 +25,8 @@ Proton"). This was tested only in a Docker test bench (GE-Proton and plain Wine 
 software rendering), not on a real Linux PC and not on a Steam Deck.
 
 Options - Experimental holds optional features that are off by default: an animated main menu,
-map mouse controls, fixes of the original game's own bugs and an alternative game tick
+map mouse controls, fixes of the original game's own bugs, an alternative game tick, a sky for
+the open levels that have none, and an exit without the original's full-screen advertisement
 ([docs/experimental.md](docs/experimental.md)). For players whose game closes by itself the
 installer has a "Diagnostics mode" checkbox, which records how the game ended
 ([docs/loader.md](docs/loader.md)).
@@ -49,16 +50,16 @@ video and the art of the Options category "Experimental" were made with generati
 
 ## Screenshots
 
-Each picture shows the same moment three times: the original game (4:3), then the patch at
+Each picture shows the same scene three times: the original game (4:3), then the patch at
 16:10 and at 16:9.
 
 **Main menu**: the menu art is extended to the full width; the corner shows the patch version.
 ![Main menu: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-01-main-menu.jpg)
 
-**Options**: full-width option pages, with the patch's new settings (view distance; display mode and resolution on page 2; frame rate limit on page 3).
+**Options**: full-width option pages, with the patch's new settings (view distance and "Unlimited"; display mode and resolution on page 2; frame rate limit and HUD width on page 3).
 ![Options: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-02-options.jpg)
 
-**Character sheet**: kept at 4:3 in the centre, with stone side panels.
+**Character sheet**: kept at 4:3 in the centre, on a framed slab of the game's own stone.
 ![Character sheet: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-03-character.jpg)
 
 **Exploring**: the 3D view grows sideways (Hor+), and the party HUD moves to the screen edges.
@@ -66,6 +67,32 @@ Each picture shows the same moment three times: the original game (4:3), then th
 
 **Combat**: the crab fight on the starting beach, at the end of round 1.
 ![Combat: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-05-combat.jpg)
+
+### Ultrawide: 21:9 and 32:9
+
+**Main menu**: menu, credits and loading screens fill the whole width.
+![Main menu: 21:9 and 32:9](docs/screenshots/ultrawide-01-main-menu.jpg)
+
+**Loading screen**: the original picture is in the middle, the parts beside it are new.
+![Loading screen: 21:9 and 32:9](docs/screenshots/ultrawide-02-loading.jpg)
+
+**Exploring**: portraits, radar and buttons are at the screen edges; the message log and the turn bar stay in the middle.
+![Exploring: 21:9 and 32:9](docs/screenshots/ultrawide-03-explore.jpg)
+
+**Combat**: the crab fight at the end of round 1.
+![Combat: 21:9 and 32:9](docs/screenshots/ultrawide-04-combat.jpg)
+
+**HUD width**: set to 16:9 (Options, Video, page 3), portraits, radar and buttons stay together in the middle, and the 3D view goes on beside them.
+![HUD width 16:9 on 21:9 and 32:9](docs/screenshots/ultrawide-08-hud-width.jpg)
+
+**Options**: as wide as on a 16:9 screen, with the game's stone beside them.
+![Options: 21:9 and 32:9](docs/screenshots/ultrawide-05-options.jpg)
+
+**Map**: the same width as the options.
+![Map: 21:9 and 32:9](docs/screenshots/ultrawide-06-map.jpg)
+
+**Character sheet**: kept at 4:3 in the centre.
+![Character sheet: 21:9 and 32:9](docs/screenshots/ultrawide-07-character.jpg)
 
 ## How it works (one minute)
 
@@ -77,7 +104,7 @@ Wiz8.exe (original)  ──loads──>  version.dll   (our proxy: src/, built w
                                      └─loads──>  wiz8hy.dll  (the "hybrid": game functions
                                                  rebuilt from decompiled source with our
                                                  widescreen changes; each one replaces the
-                                                 original function via a jmp patch; 290 in 1.0.3)
+                                                 original function via a jmp patch; 296 in 1.0.4)
 
 sr.dll (original, the    ──loads──>  Dll\srDD_D3D11.dll  (our Direct3D 11 render driver, in
 game's 3D engine)                    place of the game's DirectX 7 driver; the driver's name
@@ -117,7 +144,7 @@ game's 3D engine)                    place of the game's DirectX 7 driver; the d
 | `dist/` | files shipped as-is: `wiz8ws.ini`, `wiz8wide.ini`, `README_*.txt` for players | yes |
 | `scripts/` | build, package, hybrid, test-play, art and analysis scripts, see [scripts/README.md](scripts/README.md) | yes |
 | `docs/` | documentation, see [docs/README.md](docs/README.md) | yes |
-| `decomp/` | game source: the decompilation + our changes; git submodule [abr17/wizardry-8-decomp](https://github.com/abr17/wizardry-8-decomp) at tag `wiz8-widescreen-1.0.3` (not MIT, see above) | yes (submodule) |
+| `decomp/` | game source: the decompilation + our changes; git submodule [abr17/wizardry-8-decomp](https://github.com/abr17/wizardry-8-decomp) at tag `wiz8-widescreen-1.0.4` (not MIT, see above) | yes (submodule) |
 | `assets/` | wide `.STI` art, `FALCON.STI`, laid out like the game folder | no |
 | `games/` | game copies: `reference` (pristine, read-only), `work` (test copy with the patch), `ru` (test copy with the Russian translation) | no |
 | `Tools/` | portable toolchain (llvm-mingw, CMake, portable MSVC, Ghidra, ...) | no |
@@ -133,7 +160,7 @@ stay local. [docs/building.md](docs/building.md) says where each one comes from.
 Clone the workspace with its submodules (`git submodule update --init`, which also fetches
 `decomp\` and `drivers\srdd_d3d11`). The build scripts find the workspace from their own
 location, not from a fixed path. The workspace needs `Tools\` and `assets\` (not in git, see
-[docs/building.md](docs/building.md)); `assets\` comes from a release zip (1.0.2 or later) in
+[docs/building.md](docs/building.md)); `assets\` comes from a release zip (1.0.4 or later) in
 one command: `pwsh -File scripts\build\import-release.ps1 -Zip <Wiz8Widescreen-x.y.z.zip>`.
 
 ```powershell
