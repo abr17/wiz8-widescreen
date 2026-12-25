@@ -175,7 +175,7 @@ $r = Cmd $new '--install'
 Check 'S6 installed' ($r -match "patch $V is installed")
 Check 'S6 settings from .keep' ((IniValue "$g\wiz8wide.ini" 'Display' 'MaxFps') -eq '55' -and -not (Test-Path "$g\wiz8wide.ini.keep"))
 $saved = Get-ChildItem "$g\Wiz8Wide.backup" -Recurse -File | ForEach-Object { $_.FullName.Substring("$g\Wiz8Wide.backup".Length + 1) }
-$bad = @($saved | Where-Object { $_ -match '^(version\.dll|wiz8hy\.dll|wiz8hy_hooks\.txt|wiz8ws\.ini|wiz8wide\.ini)$|^Data\\WIDE\\|_(768|856)\.STI$' })
+$bad = @($saved | Where-Object { $_ -match '^(version\.dll|wiz8hy\.dll|wiz8hy_hooks\.txt|wiz8ws\.ini|wiz8wide\.ini)$|^Data\\WIDE\\|_(720|768|856|1144|1704|1708)\.STI$' })
 Check 'S6 no patch files saved as originals' ($bad.Count -eq 0) ($bad -join ',')
 "  saved as originals: " + ($saved -join ', ')
 $r = Gui 'uninstall'

@@ -52,15 +52,15 @@ other changed functions were replaced already.
 
 `[Experimental] AnimatedMenu=1` (or the checkbox; it writes the ini at once and takes effect
 the next time the main menu opens): the main menu background is a looped animation instead
-of the still picture. The video is `Data\WIDE\MENU_ANIM.AVI`, "V10 B Steel Shimmer" (made with generative AI):
-856x480, 15 frames per second, 225 frames (15 s), 16-bit RGB 5:6:5 in the ZMBV codec (the
-lossless DOSBox capture codec), keyframes every 25 frames, 14 MB. The 768 and 640 canvases
-show its centre.
+of the still picture. The video is `Data\WIDE\MENU_ANIM.AVI` (made with generative AI): 1706x480,
+15 frames per second, 225 frames (15 s), 16-bit RGB 5:6:5 in the ZMBV codec (the lossless DOSBox
+capture codec), 16 keyframes, 37 MB. One file serves every canvas: 32:9 shows 1704 of its columns,
+a narrower canvas its middle. (Up to 1.0.3 the file was 856x480, 14 MB.)
 
 How it works:
 
 - On menu entry (`MainMenuScreenEnter`) the whole file is read into memory and checked
-  (`ParseAvi`: ZMBV, exactly 856x480, the frame time from the AVI header). Frames are zlib
+  (`ParseAvi`: ZMBV, 480 high and at least as wide as the canvas, the frame time from the AVI header). Frames are zlib
   data (the game's own zlib 1.0.4): a keyframe is the whole picture, other frames are motion
   vectors and XOR differences per 16x16 block. The decoded 5:6:5 pixels are converted to the
   game's surface format with the game's own rule (`ConvertRGBDistribution565To555`).
@@ -83,8 +83,9 @@ How it works:
   game's zlib can crash on some damaged data, so `inflate` runs inside a structured exception
   handler).
 
-To replace the video: any lossless ZMBV AVI of 856x480 in 16-bit 5:6:5 (ZMBV format 6) with
-16x16 blocks and at most 4096 frames; the frame rate is taken from the file. Keyframes are
+To replace the video: any lossless ZMBV AVI in 16-bit 5:6:5 (ZMBV format 6), 480 high, at least as
+wide as the canvas and at most 2048, with 16x16 blocks and at most 4096 frames; the frame rate is
+taken from the file. Keyframes are
 needed for looping back and for resuming (the decoder seeks to the nearest earlier one).
 
 ## Map Mouse Controls (`ModernMap.cpp`)

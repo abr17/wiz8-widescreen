@@ -5,7 +5,7 @@ from sti8 import read_sti8
 stretch = os.path.abspath(os.path.join(here, '..', '..', 'build', 'stretch'))
 root = os.path.join(stretch, 'en')
 def find(n):
-    return [p for p in glob.glob(root + r'\**\*.STI', recursive=True) if os.path.basename(p).lower() == n.lower()][0]
+    return [p for p in glob.glob(os.path.join(root, '**', '*.STI'), recursive=True) if os.path.basename(p).lower() == n.lower()][0]
 main = [('S087_0_0','main_textbox_back.sti',0,384,152,249), ('S085_0_0','main_roof.sti',0,640,300,340),
         ('S07E_0_6','main_bottom_bar.sti',6,185,84,100),
         ('S1B7_0_1','journal_base.sti',1,640,248,345),
@@ -57,6 +57,19 @@ NEW = {
 }
 for c in cfg:
     c.update(NEW.get(c['key'], {}))
+# Canvas widths beside 768 (16:10) and 856 (16:9): 720 (3:2). Wider canvases use the 856 strips: the
+# options, save and journal windows and the middle of the main game screen stop at that width
+# (W8_WINDOW_MAX_W in the decomp's canvas.h).
+# The stone inside these panels is MAIN INTERFACE\BASIC_FILL_TEXTURE.PCX of DATA.SLF: where each
+# panel's (0, 0) lies in it (dy, dx) and which of the panel's rows are stone (stretch_quilt.py, "fill").
+FILL = {'S087_0_0': ((-4, -38), (6, 87)), 'S1A9_0_1': ((-4, -2), (6, 87)), 'S097_0_1': ((-3, -1), (5, 87)),
+        'S190_0_1': ((-1, 1), (4, 87)), 'S1B1_0_1': ((-4, -142), (6, 87)), 'S07E_0_6': ((-3, -2), (5, 25)),
+        'S085_0_0': ((-2, -177), (4, 14))}
+for c in cfg:
+    c['widths'] = [720]
+    if c['key'] in FILL:
+        at, rows = FILL[c['key']]
+        c['fill'] = dict(pcx=os.path.join(root, 'MAIN INTERFACE', 'BASIC_FILL_TEXTURE.PCX'), at=at, rows=rows)
 json.dump(cfg, open(os.path.join(stretch, 'config.json'), 'w'), indent=1)
 
 

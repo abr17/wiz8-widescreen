@@ -133,6 +133,38 @@ def tosti(png, template, out, dither=True):
     print('ok', out, w, h)
 
 
+def read_pcx8(path):
+    """8-bit PCX (one plane, RLE, 256 colours at the end of the file) -> width, height, rows of RGB."""
+    d = open(path, 'rb').read()
+    assert d[0] == 10 and d[2] == 1 and d[3] == 8 and d[65] == 1 and d[-769] == 12, path
+    x0, y0, x1, y1 = struct.unpack_from('<4H', d, 4)
+    w, h, stride = x1 - x0 + 1, y1 - y0 + 1, struct.unpack_from('<H', d, 66)[0]
+    pal = [tuple(d[len(d) - 768 + i * 3:len(d) - 768 + i * 3 + 3]) for i in range(256)]
+    rows, p = [], 128
+    for _ in range(h):
+        line = bytearray()
+        while len(line) < stride:
+            n, v = 1, d[p]
+            p += 1
+            if v >= 0xC0:
+                n, v = v & 0x3F, d[p]
+                p += 1
+            line += bytes([v]) * n
+        rows.append([pal[v] for v in line[:w]])
+    return w, h, rows
+
+
+def write_sti16(path, w, rows565):
+    """16-bit STI, w x 480, from rows of ready 5:6:5 values. Any width: the header is the 856 wide
+    frame's with the sizes written in (for 768 and 856 the bytes are those of their own frames)."""
+    h = len(rows565)
+    head = bytearray(open(WIDE_TEMPLATE % 856, 'rb').read()[:64])
+    struct.pack_into('<II', head, 4, w * h * 2, w * h * 2)
+    struct.pack_into('<HH', head, 20, h, w)
+    with open(path, 'wb') as f:
+        f.write(bytes(head) + struct.pack('<%dH' % (w * h), *[v for row in rows565 for v in row]))
+
+
 def seamfix(png, out, inner_w=640, fade=48):
     """Removes the seam between the center (original) and the painted margins: in each row
     pulls margin brightness/color toward the original's edge, fading out deeper into the margin."""

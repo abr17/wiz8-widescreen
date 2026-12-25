@@ -2,8 +2,9 @@ Wizardry 8 Widescreen
 =====================
 
 Natives Breitbild für Wizardry 8: 2D-Oberfläche und 3D-Ansicht werden breit
-gezeichnet (16:9, 16:10, 3:2 und das originale 4:3), neue breite Ladebildschirme,
-randloses Fenster, Fenster- und Vollbildmodus, Anzeige-Einstellungen im Spiel.
+gezeichnet (32:9, 21:9, 16:9, 16:10, 3:2 und das originale 4:3), neue breite
+Ladebildschirme, randloses Fenster, Fenster- und Vollbildmodus,
+Anzeige-Einstellungen im Spiel.
 
 Voraussetzungen
 ---------------

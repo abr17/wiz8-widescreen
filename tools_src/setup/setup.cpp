@@ -1369,13 +1369,21 @@ bool IsPatchFile(const std::wstring& game, const std::wstring& rel)
     if (lstrcmpiW(rel.c_str(), kBink) == 0) {
         return IsOurVersionDll(Join(game, rel));
     }
-    /* the wide art: Data\WIDE\, and the wide copies of game screens (..._768.STI,
-       ..._856.STI); the original game has neither. The render driver (Dll\srDD_D3D11.dll) and
+    /* the wide art: Data\WIDE\, and the wide copies of game screens (..._1708.STI and the other
+       widths below); the original game has neither. The render driver (Dll\srDD_D3D11.dll) and
        FALCON.STI are not here: a player may have had them before (the driver is also released
        on its own), and uninstall must give them back. */
-    std::wstring tail = rel.size() > 8 ? rel.substr(rel.size() - 8) : std::wstring();
-    return lstrcmpiW(rel.substr(0, 10).c_str(), L"Data\\WIDE\\") == 0 ||
-           lstrcmpiW(tail.c_str(), L"_768.STI") == 0 || lstrcmpiW(tail.c_str(), L"_856.STI") == 0;
+    if (lstrcmpiW(rel.substr(0, 10).c_str(), L"Data\\WIDE\\") == 0) {
+        return true;
+    }
+    for (const wchar_t* tail :
+         {L"_720.STI", L"_768.STI", L"_856.STI", L"_1144.STI", L"_1704.STI", L"_1708.STI"}) {
+        const size_t length = lstrlenW(tail);
+        if (rel.size() > length && lstrcmpiW(rel.c_str() + rel.size() - length, tail) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* Whether a file of the package (relative to files\) is dgVoodoo's (kDgVoodoo), in any letter

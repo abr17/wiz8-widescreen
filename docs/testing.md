@@ -99,8 +99,8 @@ example through Wine.
 
 ## Testing a given screen shape
 
-The canvas width follows the output proportions: 856 for 16:9 and wider, 768 for 16:10,
-640 for 4:3. To test a shape your monitor does not have, set in `games\work\wiz8wide.ini`
+The canvas width follows the output proportions: 640 for 4:3, 720 for 3:2, 768 for 16:10,
+856 for 16:9, 1144 for 21:9, 1704 for 32:9. To test a shape your monitor does not have, set in `games\work\wiz8wide.ini`
 either `[Display] Mode=window` with `ScreenWidth=1920`, `ScreenHeight=1080` (a 16:9 window),
 or `[Canvas] Width=856`. Check `W=` in `wiz8wide.log`, and pass the same width to the helper:
 `. scripts\play\hybrid_session.ps1 -CanvasW 856`. The click helpers assume the game covers the

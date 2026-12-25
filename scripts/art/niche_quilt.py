@@ -5,12 +5,13 @@ image quilting (Efros-Freeman) with 8x8 patches from the niche's flat part
 (x 13..28) - with a 3-pixel overlap and a minimum-error boundary cut, so there are
 neither straight seams nor repeating columns. The niche's vertical lighting (row mean)
 is preserved: only the deviation from the row mean is quilted.
-python -I niche_quilt.py <lockpick_bottompanel_0.png> <out_dir> [--seed 1]
-Output as in make_lock_niche.py: LOCKPICKGAPS_768/856.STI and preview_*.png."""
+python -I niche_quilt.py <lockpick_bottompanel_0.png> <out_dir> --marble [--seed 1]
+(--marble: the patches come from the marble of the same picture's info panel; the shipped files.)
+Output as in make_lock_niche.py: LOCKPICKGAPS_<W>.STI and preview_*.png, for the canvases 720 (3:2),
+768 (16:10) and 856 (16:9, also used on every wider canvas) from one drawing."""
 import argparse
 import os
 import random
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -59,15 +60,19 @@ def quilt(niche, width, rng, panel=None):
             h = min(P, HEIGHT - y0)
             w = min(P, width - x0)
             best = []
+            known = [(j, i, out[y0 + j][x0 + i]) for j in range(h) for i in range(w)
+                     if out[y0 + j][x0 + i] is not None and (i < OV or j < OV)]
+            stop = float('inf')  # a patch worse than this cannot get into the choice below
             for sy, blk in srcs:
                 if abs(sy - y0) > near:  # keep the patch close to its own height (lighting and character)
                     continue
                 e = 0.0
-                for j in range(h):
-                    for i in range(w):
-                        o = out[y0 + j][x0 + i]
-                        if o is not None and (i < OV or j < OV):
-                            e += d2(o, blk[j][i])
+                for j, i, o in known:
+                    e += d2(o, blk[j][i])
+                    if e > stop:
+                        break
+                else:
+                    stop = min(stop, e * 1.15 + 1e-6)
                 best.append((e, rng.random(), blk))
             best.sort(key=lambda t: (t[0], t[1]))
             lim = best[0][0] * 1.15 + 1e-6
@@ -119,30 +124,29 @@ def main():
     ap.add_argument('out_dir')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--marble', action='store_true', help='quilt from the panel marble instead of the niche')
-    ap.add_argument('--template', default=artkit.WIDE_TEMPLATE)
     a = ap.parse_args()
     _, h0, rows = artkit.read_png(a.panel0)
     assert h0 == HEIGHT
     niche = [row[:NICHE_W] for row in rows]
     os.makedirs(a.out_dir, exist_ok=True)
-    # 16:9 (W = 856, gaps 108 wide) is quilted; 16:10 (gaps 64 wide) is cut out of it
-    # (one drawing for both widths). Each gap = the niche + its quilted
-    # continuation, so the narrower gap is the first 64 columns of the wider one.
+    # 16:9 (W = 856, gaps 108 wide) is quilted; 16:10 (gaps 64 wide) and 3:2 (40) are cut out
+    # of it (one drawing for all). Each gap = the niche + its quilted continuation, so a
+    # narrower gap is the first columns of the wider one.
     rng = random.Random(a.seed)
-    wide_left = quilt(niche, 108, rng, rows if a.marble else None)
-    wide_right = quilt(niche, 108, rng, rows if a.marble else None)
-    for W in (768, 856):
+    wide_left = wide_right = None
+    for W in (856, 768, 720):
         ox = (W - 640) // 2
+        if W == 856:
+            wide_left = quilt(niche, ox, rng, rows if a.marble else None)
+            wide_right = quilt(niche, ox, rng, rows if a.marble else None)
         left = [row[:ox] for row in wide_left]
         right = [row[:ox] for row in wide_right]
         canvas = [[(0, 0, 0)] * W for _ in range(480)]
         for y in range(HEIGHT):
             canvas[TOP + y][0:ox] = left[y]
             canvas[TOP + y][ox:2 * ox] = right[y]
-        head = bytearray(open(a.template % W, 'rb').read()[:64])
-        assert struct.unpack_from('<HH', head, 20) == (480, W)
-        data = struct.pack('<%dH' % (W * 480), *[encode(*p) for row in canvas for p in row])
-        open(os.path.join(a.out_dir, 'LOCKPICKGAPS_%d.STI' % W), 'wb').write(bytes(head) + data)
+        artkit.write_sti16(os.path.join(a.out_dir, 'LOCKPICKGAPS_%d.STI' % W), W,
+                           [[encode(*p) for p in row] for row in canvas])
         prev = [left[y] + [(255, 0, 255)] * 4 + right[y] for y in range(HEIGHT)]
         artkit.write_png(os.path.join(a.out_dir, 'preview_%d.png' % W), 2 * ox + 4, HEIGHT, prev, False)
         print('ok', W, ox)

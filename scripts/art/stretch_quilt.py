@@ -13,7 +13,8 @@ config.json: [{"key": "S087_0_0", "sti": "path to the extracted STI", "image": 0
                "width": 384, "cut": [152, 249]}, ...]
   width/cut - in DrawCatalogImageWide call coordinates (from the draw point, including
   the image offset within the frame). Writes <out_dir>/<key>_768.sti and _856.sti
-  (16-bit W x 480, strip at x [0, width + 2*ox), y from 0; 0 = transparent).
+  (16-bit W x 480, strip at x [0, width + 2*ox), y from 0; 0 = transparent) and the same for
+  every other canvas width of the item's "widths" (stretch_config.py), each quilted on its own.
   Optional keys: "src": [lo, hi) - columns the pieces are taken from (default: grown from the
   slice by source_band); "period": 97 - keep the background tile phase; and (against
   one feature repeating side by side) "spread": true - pick pieces whose columns are shown as far
@@ -21,20 +22,23 @@ config.json: [{"key": "S087_0_0", "sti": "path to the extracted STI", "image": 0
   moved pieces; "patch": [P, OV]; "avoid": [[lo, hi), ...] - source columns never used (a
   distinctive crack/blob); "guide": [images], "guide_part": i - quilt several images of the STI
   stacked so that their variants (normal/selected rows) get one and the same layout.
+  "fill": {"pcx": path, "at": [dy, dx], "rows": [top, bottom]} - for the ultrawide "widths" only:
+  the panel's stone is the game's own BASIC_FILL_TEXTURE.PCX (panel pixel (x, y) = texture pixel
+  (x + dx, y + dy) in rows top..bottom). The texture repeats every 97 px across but is 340 rows
+  high, and a panel shows 84 of them; the pieces also come from its other rows (fill_columns), so
+  a middle of 500 or 1064 columns does not show the same blot every 97 px.
   An item without "spread", "detrend", "patch", "avoid" and "guide" is quilted by the plain
   strip method described above."""
 import argparse
 import json
 import os
 import random
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import artkit  # noqa: E402
 from sti8 import read_sti8  # noqa: E402
 
-TEMPLATE = artkit.WIDE_TEMPLATE
 NONE = (-60, -60, -60)  # transparent pixel in comparisons
 
 
@@ -133,16 +137,60 @@ def detrended(cols, slopes, xt):
     return out
 
 
+FILL_PERIOD = 97
+FILL_PATCH = (44, 14)        # piece width and overlap
+FILL_X = 120                  # clear of the texture's dark left edge
+FILL_BANDS = (0, 77, 154)     # how many rows lower than the panel's own place the stone is taken
+
+
+def fill_columns(cols, width, cut, fill, P):
+    """Extra source columns made of the fill texture ("fill" above). Returns the panel's columns
+    with them appended, the source range, the places a piece must not cross, and for each column
+    what it shows: ((band, place in the 97 px period), mirrored) - for build's "spread".
+    Every group is one period (plus P columns, so that a piece can start anywhere in it) of one band
+    of rows, as it is or mirrored. The frame lines above and below the stone are the panel's own."""
+    tw, th, tex = artkit.read_pcx8(fill['pcx'])
+    dy, dx = fill['at']
+    top, bottom = fill['rows']
+    span = range(FILL_X, FILL_X + 3 * FILL_PERIOD)
+    row_mean = [sum(sum(tex[y][x]) for x in span) / (3.0 * len(span)) for y in range(th)]
+    level = sum(row_mean[40:]) / (th - 40)
+    # the shadow under the panel's upper frame is painted into the texture's first rows
+    shade, lit = {}, False
+    for y in range(top, bottom + 1):
+        near = row_mean[max(0, y + dy - 1):y + dy + 2]
+        k = sum(near) / len(near) / level
+        lit = lit or k >= 1
+        shade[y] = 1.0 if lit else k
+    out = [list(c) for c in cols]
+    shows = [((0, (x + dx) % FILL_PERIOD), False) for x in range(width)]
+    borders = []
+    n = FILL_PERIOD + P
+    for band in FILL_BANDS:
+        for mirrored in (False, True):
+            borders.append((len(out), len(out)))
+            for i in range(n):
+                x = FILL_X + (n - 1 - i if mirrored else i)
+                col = list(cols[cut[0] + i % (cut[1] - cut[0])])
+                for y in range(top, bottom + 1):
+                    k = shade[y] if band else 1.0
+                    col[y] = tuple(int(round(v * k)) for v in tex[y + dy + band][x])
+                out.append(col)
+                shows.append(((band, x % FILL_PERIOD), mirrored))
+    return out, (width, len(out)), borders, shows
+
+
 def build(orig_cols, width, cut_left, cut_right, ox2, rng, P, OV, src=None, period=0,
-          spread=False, qcols=None, want_map=False, avoid=()):
+          spread=False, qcols=None, want_map=False, avoid=(), shows=None):
     """period > 0: the image pattern repeats exactly every period columns (the background
     of the log, options, saves - 97 px). Then a piece is taken only from the same place
     in the pattern as the left part continues it (source = output column - n*period): the pattern grid
     is not broken, while different period copies and the cut line remove tone jumps.
     spread: choose pieces so that the same source columns are shown as far apart as possible
-    (no feature repeating side by side); qcols: detrended columns for the quilted pieces
-    (default - orig_cols); want_map: also return, per output column and row, (source column,
-    taken from qcols?)."""
+    (no feature repeating side by side); shows: what each source column shows, when several
+    columns show the same thing (fill_columns; a mirrored copy counts as twice as far);
+    qcols: detrended columns for the quilted pieces (default - orig_cols); want_map: also return,
+    per output column and row, (source column, taken from qcols?)."""
     src_lo, src_hi = src if src else (cut_left, cut_right)
     """orig_cols: image columns as in the 640 window (x 0..width). Returns
     the columns of a strip of width width + ox2."""
@@ -178,7 +226,8 @@ def build(orig_cols, width, cut_left, cut_right, ox2, rng, P, OV, src=None, peri
         shown = {}  # source column -> output columns already showing it (for spread)
         if spread:
             for o, q in colsrc.items():
-                shown.setdefault(q, []).append(o)
+                key, mirrored = shows[q] if shows else (q, False)
+                shown.setdefault(key, []).append((o, mirrored))
         if period:
             # same phase as the left part continued: (s - pos) % period == 0. For a slice of
             # exactly one period this is the old rule cut_left + (pos - cut_right) % period.
@@ -203,7 +252,9 @@ def build(orig_cols, width, cut_left, cut_right, ox2, rng, P, OV, src=None, peri
                 cap = src_hi - src_lo
                 tot = 0
                 for q in range(s, s + P):
-                    d = min([abs(o - (pos + q - s)) for o in shown.get(q, ())] or [cap])
+                    key, mirrored = shows[q] if shows else (q, False)
+                    d = min([abs(o - (pos + q - s)) * (1 if m == mirrored else 2)
+                             for o, m in shown.get(key, ())] or [cap])
                     tot += min(d, cap)
                 cands.append((e, rng.random(), s, tot / P))
             else:
@@ -438,18 +489,20 @@ def main():
         detrend = it.get('detrend', False)
         qg = detrended(gcols, row_slopes(gcols, *src), cut_right) if detrend else None
         qown = detrended(cols, row_slopes(cols, *src), cut_right) if detrend else cols
+
+        def quilt(W):
+            rng = random.Random(a.seed * 1000 + W)
+            gstrip, smap = build(gcols, width, cut_left, cut_right, W - 640, rng, P, OV, src, it.get('period', 0),
+                                 it.get('spread', False), qg, want_map=True, avoid=it.get('avoid', ()))
+            if gcols is cols:
+                return gstrip, gstrip
+            return gstrip, [[(qown if f else cols)[s][y] for y, (s, f) in enumerate(smap[c][part_off:part_off + rows])]
+                            for c in range(len(smap))]
+
         # 16:9 (W = 856) is quilted; 16:10 (W = 768) is cut out of it (one drawing for
         # both, as with the backgrounds) - 88 columns removed from the quilted middle.
-        W = 856
-        ox2 = W - 640
-        rng = random.Random(a.seed * 1000 + W)
-        gstrip, smap = build(gcols, width, cut_left, cut_right, ox2, rng, P, OV, src, it.get('period', 0),
-                             it.get('spread', False), qg, want_map=True, avoid=it.get('avoid', ()))
-        if gcols is cols:
-            wide = gstrip
-        else:
-            wide = [[(qown if f else cols)[s][y] for y, (s, f) in enumerate(smap[c][part_off:part_off + rows])]
-                    for c in range(len(smap))]
+        ox2 = 856 - 640
+        gstrip, wide = quilt(856)
         remove = 856 - 768
         # the cut may reach the right part's native continuation (its first OV columns), so the
         # right side can start phase-aligned with the original right part (one jump, as before)
@@ -470,17 +523,22 @@ def main():
                 g_src[w] = list(gcols[w - ox2])
                 w_src[w] = list(cols[w - ox2])
         cut_a, cut_path = narrower_map(g_src, remove, cut_lo, cut_hi)
-        for W in (768, 856):
-            strip = wide if W == 856 else apply_narrower(w_src, remove, cut_a, cut_path, row_off=part_off)
+        strips = {768: apply_narrower(w_src, remove, cut_a, cut_path, row_off=part_off), 856: wide}
+        for W in it.get('widths', ()):
+            if W < 856 or 'fill' not in it:
+                strips[W] = quilt(W)[1]
+                continue
+            fp, fov = FILL_PATCH
+            fcols, fsrc, borders, shows = fill_columns(cols, width, (cut_left, cut_right), it['fill'], fp)
+            strips[W] = build(fcols, width, cut_left, cut_right, W - 640, random.Random(a.seed * 1000 + W),
+                              fp, fov, fsrc, spread=True, avoid=borders, shows=shows)
+        for W, strip in strips.items():
             sw = len(strip)
             canvas = [[0] * W for _ in range(480)]
             for c in range(min(sw, W)):
                 for y in range(min(rows, 480)):
                     canvas[y][c] = encode(strip[c][y])
-            head = bytearray(open(TEMPLATE % W, 'rb').read()[:64])
-            assert struct.unpack_from('<HH', head, 20) == (480, W)
-            data = struct.pack('<%dH' % (W * 480), *[v for row in canvas for v in row])
-            open(os.path.join(a.out_dir, '%s_%d.sti' % (it['key'], W)), 'wb').write(bytes(head) + data)
+            artkit.write_sti16(os.path.join(a.out_dir, '%s_%d.sti' % (it['key'], W)), W, canvas)
             if a.preview:
                 os.makedirs(a.preview, exist_ok=True)
                 prev = [[(255, 0, 255) if strip[c][y] is None else strip[c][y] for c in range(sw)]

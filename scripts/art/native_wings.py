@@ -1,11 +1,19 @@
 r"""Native-stone wings for Data\Wide\WideFrame_<W>.sti (method C "edge-extend": the window's own
 marble continued outward). Since 1.0.2 this replaces the AI-painted marble; the shipped files
-were made with: python -I native_wings.py --edge makewings --out DIR (native stone with
-make_wings.py's dark groove, shadow and bevel at the window edge), then
-DIR\wings\WIDEFRAME_768/856.STI copied to assets\Data\WIDE. The review composites need the captures in
+are made with: python -I native_wings.py --out DIR (and once more with --wide), then
+DIR\wings\WIDEFRAME*.STI copied to assets\Data\WIDE. 1.0.2 and 1.0.3 had --edge makewings, the dark
+groove, shadow and bevel of make_wings.py at the window edge, and no shade. The review composites need the captures in
 build\tmp\native-wings\capture (not in git); without them only the wings are made.
+The wall lies in the shade, one level below the window, parted from it by a dark gap, and has a moulding of
+the game as its frame at the monitor's borders (wing_reliefs.py).
+The ultrawide canvases have their own drawing: --wide makes WIDEFRAME_<W> (marble beside a 640
+window) and WIDEFRAME856_<W> (beside a window of the 16:9 width: options, saves, journal). 1144 and 1704
+are the 21:9 and 32:9 canvases, with a stone relief of the game in the middle of each wing that has
+room for it; 1708 has no relief and no frame, the game cuts it for any other canvas wider than
+16:9. Beside them --wide leaves BAREWALL_1708.STI, the marble without shade
+and frame: the stone for hud_gaps.py, no file of the game.
 
-    python -I native_wings.py [--out DIR] [--seed 21] [--edge flush|makewings] [--no-composites]
+    python -I native_wings.py [--out DIR] [--seed 21] [--edge flush|makewings] [--wide] [--no-composites]
     (defaults: --out build\tmp\native-wings\out, --slf games\reference\Data\DATA.SLF,
      --capture build\tmp\native-wings\capture)
 
@@ -37,18 +45,19 @@ What it does
      pictures, so a repeat penalty keeps a piece of that layout away from places that already show it:
      an identical copy anywhere on screen, a turned copy close by. wings\repeats.txt reports what
      is left.
-  4. 16:10 = the inner 64 columns of the 16:9 wings (one drawing for both, as with the backgrounds).
+  4. 16:10 = the inner 64 columns of the 16:9 wings, 3:2 = the inner 40 (one drawing for all, as with
+     the backgrounds). --wide: the wings are 534 wide, a narrower bar is again their inner part.
   5. Edge: flush, no added frame or shadow - every 4:3 window already ends in its own groove/frame or a
      few px of the same marble, so the wing simply continues the wall (--edge makewings = the old
-     seam/shadow/bevel of scripts\art\make_wings.py, for comparison). A slight darkening over the outer
-     ~20 px toward the screen edge.
+     seam/shadow/bevel of scripts\art\make_wings.py, for comparison). On the right wing a slight darkening
+     over the outer ~20 px toward the screen edge.
   6. Encodes like scripts\art\stretch_quilt.encode (green survives the game's 565 -> 555): on screen a
      wing pixel is exactly r>>3, g>>3, b>>3, like a native palette pixel; never 0x0000 (transparent).
 
 Writes into --out:
   wings\wing_<W>.png          W x 480, authored colours, centre black
   wings\wing_<W>_shown.png    as the game shows it (5:6:5 -> 5:5:5)
-  wings\WIDEFRAME_<W>.STI     candidate file (NOT installed anywhere)
+  wings\WIDEFRAME_<W>.STI     candidate file (NOT installed anywhere); --wide: WIDEFRAME856_<W>.STI too
   wings\pieces.txt, repeats.txt
   composites_exact\<shot>.png the static window rebuilt from the game's pieces (capture\native) + the
                               exact wing - for checking the joint pixel by pixel
@@ -67,11 +76,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import artkit  # noqa: E402
+import wing_reliefs  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 SLF_DEFAULT = os.path.join(ROOT, r'games\reference\Data\DATA.SLF')
 CAPTURE_DEFAULT = os.path.join(ROOT, r'build\tmp\native-wings\capture')
-TEMPLATE = artkit.WIDE_TEMPLATE
 # orientations allowed per tile group: the unrotated stone of the CAMP item page (ip), the stats-page
 # panel (cm), the creation skills page (cg) and the automap frame (mb, map with WideAutomap=0) is on
 # screen in the 4:3 windows themselves, so only turned/flipped copies of it go into the wings
@@ -94,7 +103,10 @@ TILE = 128
 # synthesis parameters
 P, OV = 40, 10        # piece size and overlap
 STRIDE = 2            # candidate grid in the sources
-WING = 108            # 16:9 wing width (ox at W = 856)
+WING = 108            # wing width: 16:9 (ox at W = 856); --wide sets WIDE_WING
+WIDE_WING = 534       # ox at W = 1708, the width of the wide backgrounds (the 32:9 canvas shows 1704 of it)
+WIDE_FILE = 1708      # the plain file, cut by the game for the other wide canvases
+BARE_WALL = 'BAREWALL_1708.STI'     # the marble of that file without its dressing, for hud_gaps.py; not shipped
 RO = 480.0            # repeat penalty: reach on screen
 OW = 0.6              # ... weight of a turned/flipped copy (a same-orientation copy counts 1)
 H = 480
@@ -660,7 +672,7 @@ def repeat_report(wings, sources, placed, path, near=(20, 480), min_area=150):
 
 
 # ---------------------------------------------------------------- whole-wing tone
-def robust_row_means(wg, x0=0, x1=WING, lo=0.2, hi=0.8):
+def robust_row_means(wg, x0, x1, lo=0.2, hi=0.8):
     """per row: the mean of the middle 60% of the brightness values (cracks and specks ignored)"""
     out = []
     for y in range(H):
@@ -729,36 +741,39 @@ def edge_gain(d, e, side, opt):
     return k
 
 
-def make_frame(W, wings, opt):
-    ox = (W - 640) // 2
+def make_frame(W, wings, opt, pieces, window=640, relief=False):
+    """pieces: the game's frames for wing_reliefs, None = the bare wall; relief: a dragon in the middle of each
+    wing with room for it"""
+    outer = W != WIDE_FILE                      # the game cuts that file: no frame round the slab
+    ox = (W - window) // 2
     rows_px = [[(0, 0, 0)] * W for _ in range(H)]
     vals = [[0] * W for _ in range(H)]
     for side in (0, 1):
         wg = wings[side]
+        wall = [[None] * ox for _ in range(H)]
         for x in range(ox):
-            # wing column -> quilted column: 16:10 uses the inner part of the 16:9 wing
+            # wing column -> quilted column: a narrower bar uses the inner part of the wing
             if side == 0:
                 qx = WING - ox + x
-                d, e, sx = ox - 1 - x, x, x
+                # the dressed left wing does not darken toward the screen edge: the light comes from there
+                d, e = ox - 1 - x, x if pieces is None else math.inf
             else:
                 qx = x
-                d, e, sx = x, ox - 1 - x, ox + 640 + x
+                d, e = x, ox - 1 - x
             for y in range(H):
                 i = y * wg.w + qx
                 k = edge_gain(d, e, side, opt)
+                wall[y][x] = (wg.R[i] * k, wg.G[i] * k, wg.B[i] * k)
+        if pieces is not None:
+            wing_reliefs.dress(wall, pieces, side, outer, relief)
+        left = 0 if side == 0 else ox + window
+        for y in range(H):
+            for x in range(ox):
                 # at least 8: a 5:5:5 pixel 0x0000 would be transparent in the game
-                c = [max(8, min(255, int(round(v * k)))) for v in (wg.R[i], wg.G[i], wg.B[i])]
-                rows_px[y][sx] = tuple(c)
-                vals[y][sx] = encode(*c)
+                c = [max(8, min(255, int(round(v)))) for v in wall[y][x]]
+                rows_px[y][left + x] = tuple(c)
+                vals[y][left + x] = encode(*c)
     return rows_px, vals
-
-
-def write_sti(path, W, vals):
-    head = bytearray(open(TEMPLATE % W, 'rb').read()[:64])
-    assert struct.unpack_from('<HH', head, 20) == (H, W)
-    data = struct.pack('<%dH' % (W * H), *[v for row in vals for v in row])
-    struct.pack_into('<II', head, 4, W * H * 2, W * H * 2)
-    open(path, 'wb').write(bytes(head) + data)
 
 
 LUT = [min(255, round((i / 255.0) ** 0.45 * 255)) for i in range(256)]
@@ -793,10 +808,15 @@ def main():
     ap.add_argument('--roweq', type=float, default=1.0, help='row band removal strength (0 = off)')
     ap.add_argument('--no-level', action='store_true')
     ap.add_argument('--edge', choices=('flush', 'makewings'), default='flush')
+    ap.add_argument('--wide', action='store_true', help='the drawing of the ultrawide canvases, with reliefs')
     ap.add_argument('--no-composites', action='store_true')
     a = ap.parse_args()
     opt = vars(a)
-    files = slf_read(a.slf, sorted({r[1] for r in REGIONS}))
+    if a.wide:
+        global WING
+        WING = WIDE_WING
+    files = slf_read(a.slf, sorted({r[1] for r in REGIONS} | set(wing_reliefs.FILES)))
+    pieces = {n: read_sti8(files[n.lower()]) for n in wing_reliefs.FILES}
     for d in ('wings', 'composites', 'boost', 'compare'):
         os.makedirs(os.path.join(a.out, d), exist_ok=True)
     if a.box_thr > 0:
@@ -822,16 +842,23 @@ def main():
             f.write('side %d  out (%3d,%3d)  from %-6s group %s  tile spot (%3d,%3d)\n'
                     % (q[6], q[8], q[9], q[7], q[0], q[1] % TILE, q[2] % TILE))
     frames = {}
-    for W in (768, 856):
-        rows_px, vals = make_frame(W, wings, opt)
+    sizes = ([(W, window) for window in (640, 856) for W in (1144, 1704, WIDE_FILE)] if a.wide
+             else [(720, 640), (768, 640), (856, 640)])
+    for W, window in sizes:
+        name = '%s_%d' % ('' if window == 640 else window, W)
+        rows_px, vals = make_frame(W, wings, opt, pieces, window, a.wide and W != WIDE_FILE)
         srows = [[shown(v) if v else (0, 0, 0) for v in row] for row in vals]
-        artkit.write_png(os.path.join(a.out, 'wings', 'wing_%d.png' % W), W, H, rows_px, False)
-        artkit.write_png(os.path.join(a.out, 'wings', 'wing_%d_shown.png' % W), W, H, srows, False)
-        write_sti(os.path.join(a.out, 'wings', 'WIDEFRAME_%d.STI' % W), W, vals)
-        frames[W] = srows
+        artkit.write_png(os.path.join(a.out, 'wings', 'wing%s.png' % name), W, H, rows_px, False)
+        artkit.write_png(os.path.join(a.out, 'wings', 'wing%s_shown.png' % name), W, H, srows, False)
+        artkit.write_sti16(os.path.join(a.out, 'wings', 'WIDEFRAME%s.STI' % name), W, vals)
+        if window == 640:
+            frames[W] = srows
+    if a.wide:
+        vals = make_frame(WIDE_FILE, wings, opt, None)[1]
+        artkit.write_sti16(os.path.join(a.out, 'wings', BARE_WALL), WIDE_FILE, vals)
     repeat_report(wings, sources, placed, os.path.join(a.out, 'wings', 'repeats.txt'))
     cdir = os.path.join(a.capture, 'canvas')
-    if a.no_composites:
+    if a.no_composites or a.wide:
         return
     if not os.path.isdir(cdir):
         print('no captures in %s: wings only, no composites' % cdir)

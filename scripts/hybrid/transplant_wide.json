@@ -5,8 +5,8 @@
  ],
  "auto_units": true,
  "dll_owned_globals": {
-  "g_surface_nodes": "Enlarged for the wide canvas: one entry per 8x8 screen cell, the retail array holds 80x60, the widest canvas needs 107x60. Every retail function that uses the retail array is transplanted except ReleaseSurfaceNode 0x00425950, which is dead in the hybrid (all its callers are transplanted, the DLL inlines its own copy); build_hybrid.py checks this on every build.",
-  "g_tile_dirty_flags": "Enlarged for the wide canvas, same cells as g_surface_nodes (retail 80x60, widest canvas 107x60). Every retail user is transplanted except the dead ReleaseSurfaceNode 0x00425950 (see g_surface_nodes); checked on every build."
+  "g_surface_nodes": "Enlarged for the wide canvas: one entry per 8x8 screen cell, the retail array holds 80x60, the widest canvas needs 213x60. Every retail function that uses the retail array is transplanted except ReleaseSurfaceNode 0x00425950, which is dead in the hybrid (all its callers are transplanted, the DLL inlines its own copy); build_hybrid.py checks this on every build.",
+  "g_tile_dirty_flags": "Enlarged for the wide canvas, same cells as g_surface_nodes (retail 80x60, widest canvas 213x60). Every retail user is transplanted except the dead ReleaseSurfaceNode 0x00425950 (see g_surface_nodes); checked on every build."
  },
  "transplant": {
     "0x005aa400": "W8OptionsGraphicsPanel::OnDragEnd: settings",
@@ -177,6 +177,7 @@
   "0x0056bd30": "dependency of CreateNpcDialogueControls",
   "0x0056cad0": "dependency of CreateNpcDialogueControls",
   "0x0056d1d0": "CreateNpcDialogueControls: widescreen_ui",
+  "0x0056ec90": "IsPortraitObscuredByNpcDialogue: widescreen_ui (dialogue in the 16:9 middle)",
   "0x0056ecf0": "dependency of CreateNpcDialogueControls",
   "0x0056fac0": "UpdateNpcTradeSelection: russian",
   "0x00571370": "dependency of CreateNpcDialogueControls",

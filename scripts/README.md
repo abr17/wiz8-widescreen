@@ -57,10 +57,12 @@ See [docs/testing.md](../docs/testing.md), "Linux / Proton bench".
 
 | Script | Makes |
 |---|---|
-| `stretch_config.py` → `stretch_quilt.py` | seamless stretched-panel strips `assets\Data\WIDE\STRETCH\S*_768/856.sti` (config from the original UI STIs extracted into `build\stretch\en` with `scripts\tools\slf_extract.py`) |
-| `niche_quilt.py` (+ `make_lock_niche.py`) | `assets\Data\WIDE\LOCKPICKGAPS_*.STI` |
+| `stretch_config.py` → `stretch_quilt.py` | seamless stretched-panel strips `assets\Data\WIDE\STRETCH\S*_<W>.sti`, W = 720, 768, 856 (config from the original UI STIs extracted into `build\stretch\en` with `scripts\tools\slf_extract.py`) |
+| `niche_quilt.py --marble` (+ `make_lock_niche.py`) | `assets\Data\WIDE\LOCKPICKGAPS_*.STI` |
 | `make_wings.py`, `neutralize_wings.py` | `assets\Data\WIDE\WIDEFRAME_*.STI` of 1.0.0-1.0.1 (the AI-painted marble side wings of 4:3 windows) |
-| `native_wings.py` | `assets\Data\WIDE\WIDEFRAME_768.STI` and `WIDEFRAME_856.STI` since 1.0.2 (side wings stitched from the game's own marble), with `--edge makewings`; output in `build\tmp\native-wings\` |
+| `native_wings.py` | `assets\Data\WIDE\WIDEFRAME_720/768/856.STI` since 1.0.2 (side wings stitched from the game's own marble; 1.0.2 and 1.0.3 with `--edge makewings`); with `--wide` the ultrawide `WIDEFRAME_1144/1704/1708.STI` and `WIDEFRAME856_1144/1704/1708.STI`, and `BAREWALL_1708.STI`, the undressed marble for `hud_gaps.py` (not shipped); output in `build\tmp\native-wings\` |
+| `wing_reliefs.py` | used by `native_wings.py`: the dressing of every wing (shade, the gap beside the window and its shadow, the moulding round the slab) and the game's stone dragon in the 21:9 and 32:9 wings (the 1144 and 1704 files) |
+| `hud_gaps.py` | `assets\Data\WIDE\HUDGAPS_1144/1704/1708.STI`: the niches (on 32:9 with a dragon) and the stone between the middle of the main screen's HUD and its edge parts on canvases wider than 16:9; its stone is `BAREWALL_1708.STI` of `native_wings.py --wide` (`--marble`) |
 | `find_slice.py` | finds a self-tiling slice of an image |
 | `artkit.py`, `sti8.py` | libraries: PNG and 16-bit STI read/write, 8-bit STI decode |
 

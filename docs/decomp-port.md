@@ -335,7 +335,7 @@ so the item slots overwrote the first frame records, and the frame records
 ## Wide 2D canvas: wiz8wide.ini (2026-10-11)
 
 The built exe can draw 2D not on a 640x480 canvas but on a **W x 480** canvas,
-where W = 640, 768 or 856. Every game screen stays the same and sits **centered**
+where W = 640, 768 or 856 (later any width up to 1704). Every game screen stays the same and sits **centered**
 on the wide canvas with offset `ox = (W - 640) / 2`; the side bars are black, and in
 the in-game view modes 0, 1, 6 the 3D world shows there (Hor+). Details, the list
 of changed functions and the live test checklist: `docs\wide-canvas.md`.
@@ -348,18 +348,18 @@ is written to `wiz8wide.log` next to the exe and to `OutputDebugString`:
 
 ```ini
 [Canvas]
-Width=auto        ; auto | 640 | 768 | 856
+Width=auto        ; auto | 640..1704
 HorPlus=1         ; 3D to the canvas edges in modes 0, 1, 6
 ;MouseScale=1     ; map screen pixels to canvas pixels (default: 1 when W > 640, 0 when W = 640)
 ```
 
 - `auto`: output aspect ratio from `3DVideo.CFG` (lines 2-3; if the file is missing -
-  the desktop size): `>= 1.70` (16:9 and wider) -> 856, `>= 1.55` (16:10) ->
-  768, otherwise 640. On our machine 2560x1600 = 1.6 -> **768** (the 768x480 canvas
+  the desktop size): 4:3 -> 640, 3:2 -> 720, 16:10 -> 768, 16:9 -> 856, 21:9 -> 1144,
+  32:9 -> 1704, others in between (`docs\wide-canvas.md`, the ultrawide section). On our machine 2560x1600 = 1.6 -> **768** (the 768x480 canvas
   is exactly 16:10, square pixels).
 - Why 856 and not 854: the canvas "dirty" cells are 8x8 pixels, so the width must
   be divisible by 8. Any other number is rounded up to a multiple of 8 and
-  clamped to 640..856.
+  clamped to 640..1704.
 - Without the file: `Width=auto`, `HorPlus=1`, `MouseScale` by width (1 when W > 640).
 - `Width=640` (without the `MouseScale` key) = behavior before this change: ox = 0,
   mouse mapping off, all mouse paths are the original code. `MouseScale=1` at

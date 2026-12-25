@@ -2,8 +2,9 @@ Wizardry 8 Widescreen
 =====================
 
 Native widescreen for Wizardry 8: the 2D interface and the 3D view are drawn
-wide (16:9, 16:10, 3:2 and the original 4:3), new wide loading screens, borderless
-window, window and fullscreen modes, display settings inside the game.
+wide (32:9, 21:9, 16:9, 16:10, 3:2 and the original 4:3), new wide loading
+screens, borderless window, window and fullscreen modes, display settings inside
+the game.
 
 Requirements
 ------------
