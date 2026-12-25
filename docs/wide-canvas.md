@@ -1107,8 +1107,9 @@ The left one is mirrored inside its frame, so both face the window:
 | 252 px (21:9, 640 window) | the same picture shrunk to 204x102: the game has no smaller dragon in this style |
 | 144 px (21:9, 856 window) | none, plain marble |
 
-They are part of the 1144 and 1704 files. The 1708 files have no relief and no frame, and every other canvas wider than 16:9 is cut from them (`FindWideWingsArt`), so a relief is
-never cut through.
+They are part of the 1144 and 1704 files. The 1708 files have no relief and no frame, and every
+other canvas wider than 16:9 is cut from them (`FindWideWingsArt`), so a relief is never cut
+through.
 
 ## 2D layer seams at 128 tile joints (2026-10-12, commit `644b020`)
 
@@ -1225,7 +1226,7 @@ is longer by 2*ox. In the journal the level column is on the left, the entries c
 (line wrapping in the journal is off - long entries are cut less),
 the parchment is stretched, the bottom strip and the page strip are stretched, the mode and
 exit buttons are at the right edge. The character screen (inventory etc.) and character creation
-by the owner's decision stay 4:3 in the center with stone wings.
+stay 4:3 in the center with stone wings.
 
 **How it works.** While shown, the window turns on canvas layout A
 (`CanvasSetWideLayout`), panels with a stretched background get `m_wideMode =
@@ -1259,6 +1260,8 @@ In a frame without game time, the speed of a walking NPC in `W8Navigator::Update
 is computed as 0/0 = NaN. The original compares via FCOMP + TEST AH,1, and for NaN
 takes the minimum speed; the port kept NaN, and `W8GrCycle::TickAnimation`
 spun the animation for 2^32 frames. Fixed with the comparison `!(speed >= minimum)`.
+The original cannot hang there: it casts the frame count with `_ftol` of `msvcrt.dll`, a 64-bit
+`fistp` of which the low half is kept, and that is 0 for NaN and for infinity.
 
 ## Main menu items without a baked-in background (2026-10-12)
 
@@ -1293,9 +1296,8 @@ called once per frame from `RenderFrame`): `wiz8wide.ini [Display] MaxFps`,
 `timeBeginPeriod(1)` + `Sleep(1)`, the last 2 ms `Sleep(0)`; a frame that is late
 by more than one period resets the schedule (no burst of catch-up frames).
 
-**1.0.2: default 60, and a page in the game.** The owner found stairs that were hard to climb
-and remembered the Umpani camp doors that needed a run-up. A consilium (2026-10-22, notes in
-`build\tmp\fps-consilium\`, not in git) read the movement code (`ApplyCameraMotion`
+**1.0.2: default 60, and a page in the game.** Some stairs were hard to climb,
+and the Umpani camp doors needed a run-up. A study (2026-10-22) read the movement code (`ApplyCameraMotion`
 0x0041F5F0, `AdvanceEnvironmentMotion` 0x0041AB40, `TestSegment`, `ClampHitToEdge`,
 `ResolveCollision`; none replaced by the patch) and ran a Python port of it: the party has no
 step-up code, it moves as a sphere 500 units below the camera; the top edge of a riser
