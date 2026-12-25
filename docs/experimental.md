@@ -15,7 +15,7 @@ What the player sees: the left column of the Options screen has a 5th small butt
 other four, "experimental" (English data) or "экспериментальные" (Russian data), and the
 computer picture has a USB drive below the tower that lights up while the category is
 selected (as the tower does for "General"). The button and the drive both open the
-category's page: a heading, the switches (four checkboxes, "Animated Main Menu", "Map Mouse Controls", "Original Bug Fixes" and "Alternative Game Tick", in the style of the original pages: a name and a checkbox) and a note
+category's page: a heading, the switches (five checkboxes, "Animated Main Menu", "Map Mouse Controls", "Original Bug Fixes", "Alternative Game Tick" and "Restore Missing Skies", in the style of the original pages: a name and a checkbox) and a note
 that these features are off by default and may change or disappear. The page text is in
 English, German, French or Russian, following the game's data.
 
@@ -242,6 +242,61 @@ every wrapper and stub checks `ExperimentalFrameRateFixEnabled()` each time it r
 has its own line for it: `alternative game tick: on|off; ...` (followed by what was patched:
 the fixed movement step, the prop push, the monster AI rate, ...).
 
+## Restore Missing Skies (`RestoreSkies.cpp`)
+
+`[Experimental] RestoreMissingSkies=1` (or the fifth checkbox; applies the next time a level is
+entered or a game is loaded). Every open level without a sky gets the game's common one; closed
+levels stay as they are. Like the other switches it needs the hybrid (`HybridInstall`); the port
+leaves its table alone.
+
+What the player sees: on Bayjin, the Swamp, Trynton and the Rattkin level the original draws no sky:
+above the land there is only the flat fog colour of the hour (blue by day, purple at dusk, near black
+at night), with no Sun, Moon or clouds. With the switch on these levels
+get the sky most outdoor levels have (`DefaultSky`: the colour gradients of the hour, drifting
+clouds, the Sun and the Moon). The level's own fog and light are unchanged, so far things still
+fade into the level's fog colour. Known limit: in the first part of Trynton that colour does not
+match the new sky, and far tree trunks deep in the fog stand against it as flat pale bars.
+
+How: the level table `g_level_folders` (`Levels.cpp`, retail `0x00604478`, 47 records of 107
+bytes) gives each level a sky number (`sky_index`, the signed byte at +104); -1 means no sky.
+`LevelBuildInfoByID` (`0x0042a370`) and `LoadSkyWorld` (`0x0042b020`), both left as the original's
+code, read it when a level loads: for 0 they look for `Levels\<level folder>\DefaultSky.LVL`, find
+none and take `Levels\Test\DefaultSky.LVL` (the original's own fallback, the same file every
+other level with sky number 0 uses); for -1 they load no sky world. The original gives -1 to 13
+levels. The switch writes 0 (on) or -1 (off) into the records of the open ones:
+
+| Level (record) | Place |
+|---|---|
+| Bayjin1 (2) | Bayjin |
+| Swamp (24) | the Swamp |
+| Trynnie1 (25), Trynnie2 (26) | Trynton |
+| Ratkin (37) | the Rattkin level of Trynton |
+
+The others keep -1: Bayjin2 (3, Bayjin under water), Marten1 (5, Marten's Underground), the four
+Mount Gigas caves (MtGigasWaterCaves 10, MtGigasBelowCaves 11, MtGigas1 12, MtGigas2 13),
+SavantTower (36) and Dungeon (39). The list was checked in the game (the levels entered at their
+entrances with sky number 0 and looked at): Bayjin2 shows only water at every entrance,
+Marten1 is underground, and in Dungeon and SavantTower the sky would show through openings
+(corridor ends, a broken wall) of levels that are otherwise closed. None of the five level
+folders has a `DefaultSky.LVL` of its own (`Levels\LEVELS.SLF`), so all take the one in
+`Levels\Test`.
+
+The game has five more sky names that no level uses and whose files do not exist
+(`TrynnieSky1`, `TrynnieSky2`, `RatkinSky1`, `BluffSky1`, `BluffSky2`, `g_sky_names`): skies the
+developers planned for Trynton, the Rattkin level and Marten's Bluff and never made. The patch
+does not use them.
+
+Nothing else in the game reads the sky number: the sky is drawn behind the level, and its Sun and
+Moon props drive the day cycle's sky (`InitializeLevelEnvironment`). Gameplay, saves and the
+level's light do not change. A render add-on that tells outdoor levels by the Sun and the Moon
+sees these levels as outdoor ones.
+
+`HybridInstall` checks each of the five records first (its level name and the original's -1);
+if one differs nothing is ever written (`wiz8hy.log`: `restore missing skies: SKIPPED ...`).
+Otherwise it writes the table for the switch (`restore missing skies: on ...` or `off
+(installed)`), and the checkbox writes it again each time it is clicked. The table is read only
+at a level load, so the level the party stands on keeps the sky it has until the next load.
+
 ## Removing
 
 To take a feature out completely:
@@ -250,8 +305,8 @@ To take a feature out completely:
    lines in `decomp\src\wiz8\sources.cmake`. (One feature alone: its .cpp, its part
    of the header, its call sites and its switch in `ExperimentalOptions.cpp`.)
 2. Remove the call sites marked `Experimental`, with their `#include "wiz8/experimental.h"`:
-   - `src\hybrid\hybrid_main.cpp` (`HybridInstall`: the Original Bug Fixes and the Alternative
-     Game Tick installs and their log lines);
+   - `src\hybrid\hybrid_main.cpp` (`HybridInstall`: the Original Bug Fixes, the Alternative
+     Game Tick and the Restore Missing Skies installs and their log lines);
    - `MainMenuScreen.cpp` (`MainMenuScreenEnter`, `DrawMainMenuItem`, `MainMenuScreenLeave`),
      `Gameloop.cpp` (`GameLoop`), `VideoObjectManager.cpp` (`DrawCatalogSurfaceWide`): the
      animated menu;

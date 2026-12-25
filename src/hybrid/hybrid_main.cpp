@@ -153,9 +153,11 @@ extern "C" __declspec(dllexport) int __cdecl HybridInstall(const char* dir)
     HyLog("frame cap: %s (MaxFps=%d), ViewDistance=%.2f ViewDistanceUnlimited=%d (k = %.2f)",
           InstallFrameCap(), DisplayMaxFps(), DisplayViewDistanceSetting(),
           DisplayViewDistanceUnlimited() ? 1 : 0, DisplayViewDistanceScale());
-    /* Experimental (experimental.h): fixes of the original's own bugs, and the alternative
-       game tick (FrameRateFix); each installs its patches whatever its switch */
+    /* Experimental (experimental.h): fixes of the original's own bugs, the alternative game
+       tick (FrameRateFix), each installs its patches whatever its switch; and the restored
+       skies, which write the level table for their switch */
     HyLog("original fixes: %s", ExperimentalInstallOriginalFixes());
     HyLog("alternative game tick: %s", ExperimentalInstallFrameRateFix());
+    HyLog("restore missing skies: %s", ExperimentalInstallRestoreSkies());
     return count;
 }

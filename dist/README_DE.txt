@@ -169,7 +169,7 @@ dieser Seite ändern.
 Optionen - Experimentell (der USB-Stick im Computerbild; in der englischen und
 russischen Version auch die 5. Schaltfläche): Funktionen, die standardmäßig aus
 sind und sich in einer späteren Version ändern oder entfallen können. Es gibt
-vier Schalter:
+fünf Schalter:
 - "Animiertes Hauptmenü": ein animierter Hintergrund des Hauptmenüs.
 - "Kartensteuerung per Maus": auf der Karte zoomt das Mausrad, Ziehen mit der
   linken Maustaste verschiebt die Karte; ein einfacher Klick zoomt nicht mehr,
@@ -183,6 +183,10 @@ vier Schalter:
   Treppen und die Türschwellen der Umpani wie im Original bei 30 Bildern pro
   Sekunde; Monster, Lichter, Schadenszahlen und Klangüberblendungen werden mit
   der Bildrate nicht mehr schneller oder langsamer.
+- "Fehlende Himmel ergänzen": Bayjin, der Sumpf, Trynton und die Ebene der
+  Rattkin bekommen den Himmel der anderen Orte im Freien (Wolken, Sonne und
+  Mond) statt der einfarbigen Fläche des Originals. Gilt ab dem nächsten
+  Betreten einer Ebene oder Laden eines Spielstands.
 
 Patch abschalten, ohne ihn zu entfernen: in wiz8ws.ini im Abschnitt [General]
 Enabled=0 setzen. Der eigene Code des Spiels läuft dann unverändert, das Spiel

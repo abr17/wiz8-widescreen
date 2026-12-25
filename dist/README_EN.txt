@@ -153,7 +153,7 @@ on this page.
 
 Options - Experimental (the USB drive in the computer picture; with English or
 Russian game text also a 5th button): features that are off by default and may
-change or be removed in a later version. There are four switches:
+change or be removed in a later version. There are five switches:
 - "Animated Main Menu": an animated main menu background.
 - "Map Mouse Controls": on the map the mouse wheel zooms and dragging with the
   left button moves the map; a single click no longer zooms in, a double click
@@ -166,6 +166,10 @@ change or be removed in a later version. There are four switches:
   Umpani doorsteps are climbed, as in the original at 30 fps; monsters, lights,
   damage numbers and sound fades no longer speed up or slow down with the frame
   rate.
+- "Restore Missing Skies": Bayjin, the Swamp, Trynton and the Rattkin level get
+  the sky the other outdoor places have (clouds, the Sun and the Moon) instead
+  of the flat colour of the original. Applies the next time you enter a level or
+  load a game.
 
 To switch the patch off without removing it: in wiz8ws.ini, section [General],
 set Enabled=0. The game's own code then runs unchanged, but the game still draws
