@@ -141,10 +141,11 @@ proportions differ.
 Settings
 --------
 Options - Video, second page: display mode (borderless / fullscreen / window)
-and resolution. View distance is on the first Video page (1.0 = as the
-original, up to 2.0, or Unlimited: the haze reaches the level's far edge, so
-the whole level shows; the frame rate may drop), monster speed on the first
-page of the general options (the first button of Options).
+and resolution, a list of all sizes grouped by the shape of the screen. View
+distance is on the first Video page (1.0 = as the original, up to 2.0, or
+Unlimited: the haze reaches the level's far edge, so the whole level shows; the
+frame rate may drop), monster speed on the first page of the general options
+(the first button of Options).
 Changes apply at once; if the aspect ratio changes, restart the game.
 Third page: frame rate limit (30 / 60 / 120 or Unlimited, default 60). The 2001 engine
 moves the party a step per frame: at higher rates tall ledges and stairs get harder to

@@ -155,11 +155,12 @@ quand les proportions diffèrent.
 Réglages
 --------
 Options - Vidéo, deuxième page : mode d'affichage (sans bordure / plein écran /
-fenêtre) et résolution. La distance de vue est sur la première page Vidéo (1.0 =
-comme l'original, jusqu'à 2.0, ou Illimité : la brume s'étend jusqu'au bord
-lointain du niveau, et le niveau entier est visible ; la fréquence d'images
-peut baisser), la vitesse des monstres sur la première page des options
-générales (premier bouton des Options).
+fenêtre) et résolution, une liste de toutes les tailles, groupées par format
+d'écran. La distance de vue est sur la première page Vidéo (1.0 = comme
+l'original, jusqu'à 2.0, ou Illimité : la brume s'étend jusqu'au bord lointain
+du niveau, et le niveau entier est visible ; la fréquence d'images peut
+baisser), la vitesse des monstres sur la première page des options générales
+(premier bouton des Options).
 Les changements s'appliquent tout de suite ; si le format d'image change,
 relancez le jeu.
 Troisième page : limite d'images (30 / 60 / 120 ou Illimité, 60 par défaut). Le moteur
