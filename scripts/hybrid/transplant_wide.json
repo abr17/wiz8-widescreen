@@ -170,6 +170,8 @@
   "0x00568390": "dependency of ClearHighlightOverlayRegion",
   "0x005684e0": "dependency of ClearHighlightOverlayRegion",
   "0x00569a50": "dependency of ClearHighlightOverlayRegion",
+  "0x00569f70": "SetCombatSelection: widescreen_ui (the name of a creature stands at the pointer)",
+  "0x0056a2d0": "SetCombatTarget: widescreen_ui (the name of an item in the world stands at the pointer)",
   "0x0056b4e0": "dependency of UpdateSurpriseFade",
   "0x0056b6f0": "UpdateSurpriseFade: widescreen_ui",
   "0x0056bac0": "W8NpcTypedDialoguePanel::SetEnabled: widescreen_ui",
