@@ -169,6 +169,10 @@ les escaliers sont plus difficiles à gravir ; si un seuil ne vous laisse pas en
 prenez de l'élan ou réglez 30.
 Après une mise à jour depuis 1.0.0 ou 1.0.1, l'ancienne limite de 120 reste en
 place jusqu'à ce que vous la changiez sur cette page.
+Largeur du HUD, aussi sur la troisième page : le format le plus large du HUD dans le jeu
+(4:3 / 16:9 / 21:9, ou Auto = aussi large que l'écran, par défaut). Sur un écran plus
+large, les portraits, les boutons et le journal se tiennent alors ensemble au milieu, la
+souris fait moins de chemin, et la vue 3D continue à côté. Visible au retour dans le jeu.
 
 Options - Expérimental (la clé USB dans l'image de l'ordinateur ; dans les
 versions anglaise et russe aussi le 5e bouton) : des fonctions désactivées par

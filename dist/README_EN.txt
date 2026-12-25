@@ -152,6 +152,10 @@ moves the party a step per frame: at higher rates tall ledges and stairs get har
 climb; if a doorstep will not let you in, take a run-up or set 30.
 After an update from 1.0.0 or 1.0.1 the old limit of 120 stays until you change it
 on this page.
+HUD width, on the same third page: the widest shape of the HUD in the game (4:3 / 16:9 /
+21:9, or Auto = as wide as the screen, the default). On a wider screen the portraits,
+the buttons and the log then stand together in the middle, with shorter ways for the
+mouse, and the 3D view goes on beside them. It shows on return to the game.
 
 Options - Experimental (the USB drive in the computer picture; with English or
 Russian game text also a 5th button): features that are off by default and may

@@ -166,6 +166,11 @@ Absätze und Treppen schwerer zu erklimmen; lässt eine Schwelle Sie nicht hinei
 nehmen Sie Anlauf oder stellen Sie 30 ein.
 Nach einem Update von 1.0.0 oder 1.0.1 bleibt das alte Limit 120, bis Sie es auf
 dieser Seite ändern.
+HUD-Breite, auch auf der dritten Seite: das breiteste Format des HUD im Spiel (4:3 /
+16:9 / 21:9 oder Auto = so breit wie der Bildschirm, Standard). Auf einem breiteren
+Bildschirm stehen Porträts, Schaltflächen und Protokoll dann zusammen in der Mitte, die
+Wege der Maus sind kürzer, und die 3D-Ansicht geht daneben weiter. Zu sehen nach der
+Rückkehr ins Spiel.
 
 Optionen - Experimentell (der USB-Stick im Computerbild; in der englischen und
 russischen Version auch die 5. Schaltfläche): Funktionen, die standardmäßig aus

@@ -102,7 +102,8 @@ foreach ($n in 'MENU_ANIM.AVI', 'OPTIONS_BASE_EXP.STI', 'OPTIONS_BUTTONS_EXP_EN.
                'OPTIONS_COMPUTER_EXP.STI', 'OPTIONS_COMPUTER_EXP169.STI',
                'WIDEFRAME_720.STI', 'WIDEFRAME_1144.STI', 'WIDEFRAME_1704.STI', 'WIDEFRAME_1708.STI',
                'WIDEFRAME856_1144.STI', 'WIDEFRAME856_1704.STI', 'WIDEFRAME856_1708.STI',
-               'LOCKPICKGAPS_720.STI', 'HUDGAPS_1144.STI', 'HUDGAPS_1704.STI', 'HUDGAPS_1708.STI') {
+               'LOCKPICKGAPS_720.STI', 'HUDGAPS_1144.STI', 'HUDGAPS_1704.STI', 'HUDGAPS_1708.STI',
+               'HUDFRAME_1704.STI') {
     if (-not (Test-Path -LiteralPath "$assets\Data\WIDE\$n")) { throw "assets\Data\WIDE\$n is missing (release zips before 1.0.4 do not have all of the art)" }
 }
 foreach ($w in 720, 768, 856) {

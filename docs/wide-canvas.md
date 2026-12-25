@@ -1058,6 +1058,40 @@ cut through. Without the pictures the gaps are filled from the wings' marble. `s
 makes them; its stone is the undressed wall `BAREWALL_1708.STI` that `native_wings.py --wide` leaves in its
 out folder, not a `WIDEFRAME` file: those carry the shade and the frame.
 
+**HUD narrower than the screen.** On a wide monitor the portraits of the two columns are far apart.
+`[Display] MaxHudAspect` (Options, Video, page 3, "HUD width": 4:3 / 16:9 / 21:9, or "Auto", the
+default = no limit) is the widest shape the HUD takes: `MainGameLayoutEnter` passes
+`DisplayMaxHudWidth()` to `CanvasSetWideLayout`, so the whole layout stands in the middle of the
+canvas at that width with the pictures it has on such a screen. A change shows when the main screen
+opens again, that is on return from the options.
+
+- Beside the HUD there is no stone: the 3D view runs on there over the full height of the screen.
+  `SetViewportMode` calls `SetViewportUnderHud` (`Video2.cpp`) instead of `SetViewport`: the view
+  is the whole canvas and the HUD lies on it. The camera plane follows the rectangle linearly, so
+  the horizon stays where it was and what is seen between the parts of the HUD is the same picture.
+- A frame lies round the view beside the HUD: the game's own triple moulding, as round the marble beside
+  the windows, along the monitor's edges and up to the HUD (`WIDE\HUDFRAME_1704.STI`, made by
+  `scripts\art\hud_frame.py`). One file serves every canvas: its left part goes to the left edge, its
+  right part to the right one. `DrawHudFrame` (`Video2.cpp`) puts it into the display buffer wherever
+  the game has drawn nothing, not into the work canvas: what the game draws there (a name at the
+  pointer) lies on the frame, and the frame is back when it goes.
+  Right of the HUD the first 24 columns of the moulding lie in the HUD's shadow (`ShadeHudFrame`), as the
+  marble does right of a window; the 3D view gets no shadow.
+  At load its see-through pixels beside the moulding get the moulding's color (`BleedEdges`,
+  `WideArt.cpp`), else the bilinear filter would darken its edge.
+- Black (0) is the transparent color of the 2D layer, so the world would show through the dark
+  spots of the HUD. `ClearBehindHud` paints the back buffer black behind the HUD's parts after the
+  world is drawn, as the original has it there.
+- The mouse region of the 3D view (`W8_REGION_WORLD_VIEW`) is the whole canvas as well;
+  `RegionContainsPoint` and the pick of `RenderFrame` leave out what the HUD covers
+  (`IsHudOverView`). Beside the HUD the world takes clicks as in the middle.
+- Save thumbnails keep the original's view (`g_layout_retail_plane`).
+- The overlay nodes (the radar, the party formation, tool tips) stand a little before the view plane
+  of their camera, so they are drawn the further right the further they are from the canvas's left
+  edge (0.05 of a pixel at x 500). `PositionToolTipNode` takes the share of the HUD's own left edge
+  off, so they fall on the same pixels as on a canvas of the HUD's width.
+- More of the world is drawn than with the HUD at full width, so the frame rate can be lower.
+
 **Pictures.** The main art is one set of 1708x480 pictures (drawn for 32:9; narrower canvases show
 their middle). `FindWideFullscreenArt` takes `<name>_1708.STI` and keeps the columns in the middle,
 1704 of them on 32:9, 856 on 16:9, so pictures of older versions left in a game folder (`_768`,
@@ -1078,6 +1112,7 @@ one is: each colour times the ratio of the means of the two original pictures (0
 | `WIDE\WIDEFRAME_<W>.STI`, marble beside a 640 window | 720, 768, 856, 1144, 1704, 1708 |
 | `WIDE\WIDEFRAME856_<W>.STI`, marble beside an 856 window | 1144, 1704, 1708 |
 | `WIDE\HUDGAPS_<W>.STI`, beside the middle of the HUD | 1144, 1704, 1708 |
+| `WIDE\HUDFRAME_<W>.STI`, the frame beside a HUD narrower than the screen | 1704 |
 | `WIDE\LOCKPICKGAPS_<W>.STI` | 720, 768, 856 |
 | `WIDE\STRETCH\` strips | 720, 768, 856 |
 
