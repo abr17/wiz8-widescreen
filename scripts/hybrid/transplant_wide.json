@@ -40,6 +40,7 @@
   "0x00402e30": "SetPrimaryVideoSurfaces: widescreen_ui",
   "0x00402fa0": "dependency of SetPrimaryVideoSurfaces",
   "0x00403b10": "dependency of RedrawPortraitQuoteBubbles",
+  "0x00405740": "AddSubdirectoryToPath: original bug, crash at start when PATH and the game folder are long",
   "0x00406e00": "LoadFontFile: russian",
   "0x00407650": "dependency of RedrawPartyPortraitOverlay",
   "0x0040b900": "dependency of CreateSubMenuButtons",
