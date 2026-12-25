@@ -15,7 +15,7 @@ What the player sees: the left column of the Options screen has a 5th small butt
 other four, "experimental" (English data) or "экспериментальные" (Russian data), and the
 computer picture has a USB drive below the tower that lights up while the category is
 selected (as the tower does for "General"). The button and the drive both open the
-category's page: a heading, the switches (five checkboxes, "Animated Main Menu", "Map Mouse Controls", "Original Bug Fixes", "Alternative Game Tick" and "Restore Missing Skies", in the style of the original pages: a name and a checkbox) and a note
+category's page: a heading, the switches (six checkboxes, "Animated Main Menu", "Map Mouse Controls", "Original Bug Fixes", "Alternative Game Tick", "Restore Missing Skies" and "Skip Exit Advertisement", in the style of the original pages: a name and a checkbox) and a note
 that these features are off by default and may change or disappear. The page text is in
 English, German, French or Russian, following the game's data.
 
@@ -298,6 +298,19 @@ Otherwise it writes the table for the switch (`restore missing skies: on ...` or
 (installed)`), and the checkbox writes it again each time it is clicked. The table is read only
 at a level load, so the level the party stands on keeps the sky it has until the next load.
 
+## Skip Exit Advertisement (`SkipExitAd.cpp`)
+
+`[Experimental] SkipExitAd=1` (or the sixth checkbox; applies at once). On exit the original shows
+a full-screen advertisement of a PC maker, "This is no time for a slow PC"
+(`Data\OPTIONS\FALCON.STI`), and ends only after a key or a mouse button. With the switch on the
+game ends at once. Closing the window (Alt+F4) never showed the picture.
+
+How: every Exit button and key of the game leads to screen 12 (`RequestExitScreen`). Its entry function
+`ExitScreenEnter` (`0x00591790`, transplanted) draws the picture; with the switch on it leaves the
+picture out and clears the flag that keeps the program running. The game loop calls the screen's
+frame function (`0x005917e0`, the original's code) right after it, which then does what it does
+after a key press: it clears the screen and lets the program end.
+
 ## Removing
 
 To take a feature out completely:
@@ -319,9 +332,11 @@ To take a feature out completely:
      interpolated camera and its restore after the frame, and `FrameRateCountFrame()`;
    - `MGSFormation.cpp` (`RefreshFormationBoard`) and `MGSRadarMap.cpp` (`RefreshRadarMap`):
      the deletion of the leaked surfaces;
+   - `screen12.cpp` (`ExitScreenEnter`): the skipped advertisement;
    - `OptionsScreen.cpp` (`W8OptionsScreen::CreateControls`, `W8OptionsScreen::SelectPanel`, the
      `W8OptionsPanel` constructor).
-3. Remove `0x005820f0` (SetAutomapToolCursor) from `scripts\hybrid\transplant_wide.json`,
+3. Remove `0x005820f0` (SetAutomapToolCursor) and `0x00591790` (ExitScreenEnter) from
+   `scripts\hybrid\transplant_wide.json`,
    and `CanvasSkipNextFrameLimit` from `Canvas.cpp` / `canvas.h`, if nothing else needs them.
    Keep `0x005a93c0` (SelectPanel) and the `W8_FRAME_RATE_OPTIONS_PANEL` branch of the
    `W8OptionsPanel` constructor: the frame rate page (Video page 3, not experimental) needs

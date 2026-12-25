@@ -172,7 +172,7 @@ place jusqu'à ce que vous la changiez sur cette page.
 Options - Expérimental (la clé USB dans l'image de l'ordinateur ; dans les
 versions anglaise et russe aussi le 5e bouton) : des fonctions désactivées par
 défaut, qui peuvent changer ou disparaître dans une version ultérieure. Il y a
-cinq cases à cocher :
+six cases à cocher :
 - « Menu principal animé » : un fond animé pour le menu principal.
 - « Carte à la souris » : sur la carte, la molette zoome et le glisser avec le
   bouton gauche déplace la carte ; un simple clic ne zoome plus, un double-clic
@@ -192,6 +192,8 @@ cinq cases à cocher :
   Rattkin reçoivent le ciel des autres lieux en plein air (nuages, soleil et
   lune) au lieu de la couleur unie de l'original. Prend effet à la prochaine
   entrée dans un niveau ou au prochain chargement.
+- « Pas de publicité en quittant » : le jeu se ferme aussitôt, sans l'image
+  « This is no time for a slow PC » qui attend l'appui sur une touche.
 
 Désactiver le patch sans le retirer : dans wiz8ws.ini, section [General], mettez
 Enabled=0. Le code du jeu lui-même tourne alors sans modification, mais le jeu

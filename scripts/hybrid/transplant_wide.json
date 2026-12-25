@@ -209,6 +209,7 @@
   "0x00590de0": "PleaseWaitScreenEnter: widescreen_ui",
   "0x00590fa0": "dependency of UpdatePleaseWaitLoadFrame",
   "0x005915a0": "UpdatePleaseWaitLoadFrame: widescreen_ui",
+  "0x00591790": "ExitScreenEnter: experimental (skip the exit advertisement)",
   "0x00591870": "MainMenuScreenLeave: widescreen_ui",
   "0x00591960": "DispatchMGSCommand: widescreen_ui",
   "0x00592c70": "dependency of CloseKeyboardMenu",
