@@ -1244,13 +1244,25 @@ function via .map), `audit_chunks.py`; in play.ps1 `GShot` (a screenshot taken b
 ## Draw distance (mod, 2026-10-13)
 
 `wiz8wide.ini [Display] ViewDistance` (default 1.5, maximum 2.0). The camera gets a far
-plane = level range x k (`WorldSetFarClip`); fog, depth cue (Environment.cpp) and
+plane = level range x k (`WorldSetFarClip`); the fog's end, the depth cue's end (Environment.cpp) and
 octree visibility read `WorldGetRenderFarClip`; `WorldGetFarClip` still returns
 the gameplay range - monster vision, group loading (1.5x), AI and spells rely on it.
 `IsWithinWorldRange` at k > 1 is additionally limited by the gameplay range; items
 are enabled/disabled at 20000/25000 x k; the "sun shadow" of monsters - render range x k.
 The sky world is not scaled. At k = 1 everything is as in the original. On this machine 2.0 holds
 120 frames/s. (Checked with screenshots in Northern Wilderness; they are not kept in the repository.)
+
+**Fog start stays the original's (1.0.4).** Up to 1.0.3 the fog's start moved out with k too, so at
+2.0 nothing nearer than twice the original's fog start had any haze. At the rope bridge of
+NorthEastWilderness the level's water then ended in a straight bright line against the sky: the water
+plane stops between the original's far plane and the start of the 2.0 fog, a place the original hides
+in its fog and behind its far plane (checked against the original with dgVoodoo and the patch at 1.0,
+with and without the driver's add-ons: only 2.0 showed it). Now the start stays where the
+original's is at every k (`DisplayViewDistanceFogStartRatio`, canvas.h: 1 / k above 1, applied in
+`RefreshFogRanges` and in the depth-cue range, `RefreshEnvironmentRange`) and only the end moves out
+with k, so such edges fade into a longer haze. It does not hide them completely: that
+would take the old fog end, that is, no gain in distance. Nearer than the original's fog start the
+picture is the same as at k = 1.
 
 **Far scenery popping up in clear air (fixed in 1.0.4).** Above k = 1 far rocks and cliffs appeared
 out of nowhere when the party took a step, and vanished the same way when it stepped back; in the
@@ -1269,6 +1281,33 @@ Nearer than that the list still hides what it found hidden. At k = 1, and in cel
 nothing changes. The cost is that more far pieces, and the props and particles linked to them, are
 drawn and switched on at k > 1, also when a hill hides them: the frame rate at k = 2.0 is lower
 than it was ("2.0 holds 120 frames/s" above was measured before this fix).
+
+**Unlimited (1.0.4).** Under the slider (Options - Video, page 1) an "Unlimited" toggle, as the one
+under the frame rate slider on page 3: `wiz8wide.ini [Display] ViewDistanceUnlimited` (0 = off, the
+default). The haze then reaches the level's far edge: before each drawn frame of the world
+(`RenderFrame`, Video2.cpp) `WorldUpdateUnlimitedViewDistance` (3d.cpp) sets k so the fog ends at
+the corner of the level's box farthest from the camera (the octree's geometry bounds,
+`m_clipped_minimum` / `m_clipped_maximum`; fog end = the level's distance x k x its end fraction),
+at least the slider's value and at most `W8_UNLIMITED_VIEW_DISTANCE` (16), rounded up to a sixteenth
+(walking moves the fog in steps of at most 1/16 of the level's distance, standing still changes
+nothing, and `WorldGetFarClip`, far / k, gives back the gameplay range exactly). The fog start stays
+where the original's is, as at every k (above), so the haze thickens from there up to the far edge
+(with the start at the slider's place the band between the original's start and the slider's stayed
+clear, and the scenery ends showed more). The automap's own camera (orthographic, AutomapScreen.cpp)
+is left alone. `DisplayViewDistanceScale` returns that k, so every user of k above (far plane, fog,
+octree visibility, the visibility lists, items, the monsters' "sun shadow") follows it; the slider
+is greyed out and keeps its value (`DisplayViewDistanceSetting`, ini `ViewDistance`), which comes
+back when the toggle is turned off. Why the haze and not open air: the original hides the ends of
+the scenery around a level in its fog (each level's distance fits its map); with k = 16 and no fog
+such an end shows as a straight cut against the sky. With the haze the farthest ones stay in the fog
+and nearer ones show faintly through it. The toggle and the slider apply the change at once to the
+current level (`WorldApplyRenderFarScaleChange` in 3d.cpp: far plane, fog, the camera's depth-cue
+range (`RefreshEnvironmentRange`, Environment.cpp; up to 1.0.3 it kept the old multiplier until the
+next level load), render range; on a level without a fog section, whose `view_distance` is never
+set, the gameplay range is taken from the camera's far plane over the old multiplier, and Unlimited
+keeps the slider's value there). Monster groups still load only closer than 1.5 x the gameplay
+range. The toggle reports to a small listener object (made with `new` on the first `Populate`),
+because `W8OptionsGraphicsPanel` is the original's class with a fixed size.
 
 ## Party death hung in the hybrid (since 1.0.0, fixed 2026-10-22)
 

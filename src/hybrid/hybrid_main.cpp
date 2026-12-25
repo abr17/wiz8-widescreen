@@ -150,8 +150,9 @@ extern "C" __declspec(dllexport) int __cdecl HybridInstall(const char* dir)
         count += ok;
     }
     fclose(f);
-    HyLog("frame cap: %s (MaxFps=%d), ViewDistance=%.2f", InstallFrameCap(),
-          DisplayMaxFps(), DisplayViewDistanceScale());
+    HyLog("frame cap: %s (MaxFps=%d), ViewDistance=%.2f ViewDistanceUnlimited=%d (k = %.2f)",
+          InstallFrameCap(), DisplayMaxFps(), DisplayViewDistanceSetting(),
+          DisplayViewDistanceUnlimited() ? 1 : 0, DisplayViewDistanceScale());
     /* Experimental (experimental.h): fixes of the original's own bugs, and the alternative
        game tick (FrameRateFix); each installs its patches whatever its switch */
     HyLog("original fixes: %s", ExperimentalInstallOriginalFixes());

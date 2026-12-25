@@ -153,8 +153,11 @@ mit schwarzen Rändern, wenn die Proportionen abweichen.
 Einstellungen
 -------------
 Optionen - Video, zweite Seite: Anzeigemodus (randlos / Vollbild / Fenster) und
-Auflösung. Die Sichtweite steht auf der ersten Video-Seite, das Monstertempo
-auf der ersten Seite der allgemeinen Optionen (erste Schaltfläche der Optionen).
+Auflösung. Die Sichtweite steht auf der ersten Video-Seite (1.0 = wie im
+Original, bis 2.0, oder Unbegrenzt: der Dunst reicht bis zum fernen Rand des
+Levels, und das ganze Level ist zu sehen; die Bildrate kann sinken), das
+Monstertempo auf der ersten Seite der allgemeinen Optionen (erste Schaltfläche
+der Optionen).
 Änderungen gelten sofort; ändert sich das Seitenverhältnis, das Spiel neu starten.
 Dritte Seite: Bildratenlimit (30 / 60 / 120 oder Unbegrenzt, Standard 60). Die Engine
 von 2001 bewegt die Gruppe pro Bild einen Schritt: Bei hoher Bildrate sind hohe
