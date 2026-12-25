@@ -178,8 +178,9 @@ quatre cases à cocher :
 - « Corrections du jeu original » : des corrections de bugs du jeu d'origine.
   Pour l'instant : le plantage silencieux après une vingtaine de chargements
   d'Arnika Road, de Trynton et de quelques autres lieux en une session, le
-  plantage à la fermeture de la fenêtre avec Alt+F4 et une petite fuite de
-  mémoire à chaque chargement.
+  plantage à la fermeture de la fenêtre avec Alt+F4, une petite fuite de
+  mémoire à chaque chargement et des trous dans les murs vus depuis quelques
+  endroits.
 - « Cadence de jeu alternative » : à toute fréquence d'images, le groupe se
   déplace, et franchit les escaliers et les seuils du camp umpani, comme
   l'original à 30 images par seconde ; monstres, lumières, chiffres de dégâts

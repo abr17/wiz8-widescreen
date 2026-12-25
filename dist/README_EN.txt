@@ -158,8 +158,8 @@ change or be removed in a later version. There are four switches:
   does.
 - "Original Bug Fixes": fixes of the original game's own bugs. For now: the
   silent crash after about 20 loads of Arnika Road, Trynton and a few other
-  places in one session, the crash when the window is closed with Alt+F4, and a
-  small memory leak on every load.
+  places in one session, the crash when the window is closed with Alt+F4, a
+  small memory leak on every load, and gaps in walls seen from a few spots.
 - "Alternative Game Tick": at any frame rate the party moves, and stairs and the
   Umpani doorsteps are climbed, as in the original at 30 fps; monsters, lights,
   damage numbers and sound fades no longer speed up or slow down with the frame

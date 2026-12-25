@@ -174,7 +174,8 @@ vier Schalter:
 - "Fehlerkorrekturen des Originals": Korrekturen von Fehlern des Originalspiels.
   Bisher: der stille Absturz nach etwa 20 Ladevorgängen von Arnika Road, Trynton
   und einigen anderen Orten in einer Sitzung, der Absturz beim Schließen des
-  Fensters mit Alt+F4 und ein kleines Speicherleck bei jedem Laden.
+  Fensters mit Alt+F4, ein kleines Speicherleck bei jedem Laden und Lücken in
+  Wänden, die man von einigen Stellen aus sieht.
 - "Alternativer Spieltakt": bei jeder Bildrate bewegt sich die Gruppe und nimmt
   Treppen und die Türschwellen der Umpani wie im Original bei 30 Bildern pro
   Sekunde; Monster, Lichter, Schadenszahlen und Klangüberblendungen werden mit
