@@ -1252,6 +1252,24 @@ are enabled/disabled at 20000/25000 x k; the "sun shadow" of monsters - render r
 The sky world is not scaled. At k = 1 everything is as in the original. On this machine 2.0 holds
 120 frames/s. (Checked with screenshots in Northern Wilderness; they are not kept in the repository.)
 
+**Far scenery popping up in clear air (fixed in 1.0.4).** Above k = 1 far rocks and cliffs appeared
+out of nowhere when the party took a step, and vanished the same way when it stepped back; in the
+original they came out of the haze. The cause is the level's precomputed visibility lists (the
+`.rlk` file next to the octree): for each cell of the level grid and each region volume, the list of
+level pieces that can be seen from there. The level editor built them with test renders that stopped
+at the level's own view distance, so a list is complete only to about that distance, and
+`W8Octree::UpdateVisibility` (original code) hides every piece the camera's list does not name. At
+k = 1 that edge lies at the far plane, inside the haze; at k > 1 the fog has moved out with the far
+plane, so the edge was in clear air. Now `W8Octree::CollectVisibleCells` (0x0042FE90, transplanted)
+lets a piece through the list when it reaches farther from the camera than the level's view distance
+minus a margin (the farthest the list's sample points can be from the camera; for a grid cell also
+half a cell diagonal plus the level's largest piece radius), and never trusts the list beyond the
+point where the original's fog starts, because there its mistakes used to be hidden in the haze.
+Nearer than that the list still hides what it found hidden. At k = 1, and in cells without a list,
+nothing changes. The cost is that more far pieces, and the props and particles linked to them, are
+drawn and switched on at k > 1, also when a hill hides them: the frame rate at k = 2.0 is lower
+than it was ("2.0 holds 120 frames/s" above was measured before this fix).
+
 ## Party death hung in the hybrid (since 1.0.0, fixed 2026-10-22)
 
 **What the player saw.** When the whole party died (in a fight, or by a fall), the original

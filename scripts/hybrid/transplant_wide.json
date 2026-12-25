@@ -93,6 +93,7 @@
   "0x00428580": "GetAtomCursorX: widescreen_ui",
   "0x004285c0": "InitializeMouseCursorScene: widescreen_ui",
   "0x0042f7e0": "W8Octree::UpdateCameraVisibility: view_distance",
+  "0x0042fe90": "W8Octree::CollectVisibleCells: view_distance",
   "0x0046e3d0": "WorldSetFarClip: view_distance",
   "0x0046e440": "WorldGetFarClip: view_distance",
   "0x0047dae0": "dependency of UpdateSurpriseFade",
