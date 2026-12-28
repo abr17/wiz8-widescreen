@@ -31,7 +31,7 @@ For release testing, make throw-away clean copies (copy the GOG install, or the 
 1. The installer finds the game; installing works; an unknown exe gets the warning; a foreign
    `version.dll` is refused.
 2. The game starts wide (logs next to the exe: `wiz8ws.log` says `hooks installed: yes` and
-   `wiz8hy.dll: N functions replaced` with N = entries in `transplant_wide.json`, 296 in 1.0.4;
+   `wiz8hy.dll: N functions replaced` with N = entries in `transplant_wide.json`, 323 in 1.0.5;
    `wiz8wide.log` shows the canvas width `W=`; `wiz8hy.log` lists the hooks and, after a crash,
    the crash addresses: turn them into names with `scripts\hybrid\symbolize.py`).
 3. A walk through the screens: main menu, options (all pages), load/save list, game, journal,
@@ -51,7 +51,7 @@ For release testing, make throw-away clean copies (copy the GOG install, or the 
 
 `wiz8wide.log` also prints `[Stretch] no strip: ...` when a stretched panel has no seamless art
 file in `assets\Data\WIDE\STRETCH`. Such a line means a visible seam; make the strip with
-`scripts\art\stretch_quilt.py` (see [scripts/README.md](../scripts/README.md)).
+`scripts\art\stretch_panels.py` (see [scripts/README.md](../scripts/README.md)).
 
 ## The installer's tests
 
@@ -99,12 +99,14 @@ example through Wine.
 
 ## Testing a given screen shape
 
-The canvas width follows the output proportions: 640 for 4:3, 720 for 3:2, 768 for 16:10,
-856 for 16:9, 1144 for 21:9, 1704 for 32:9. To test a shape your monitor does not have, set in `games\work\wiz8wide.ini`
-either `[Display] Mode=window` with `ScreenWidth=1920`, `ScreenHeight=1080` (a 16:9 window),
-or `[Canvas] Width=856`. Check `W=` in `wiz8wide.log`, and pass the same width to the helper:
-`. scripts\play\hybrid_session.ps1 -CanvasW 856`. The click helpers assume the game covers the
-whole primary screen (borderless/fullscreen), so for automated runs prefer `[Canvas] Width=856`.
+The canvas has the proportions of the output: 640 for 4:3, 720 for 3:2, 768 for 16:10, 854 for
+16:9, 1138 to 1152 for the screens sold as 21:9, 1708 for 32:9, and every even width between. To test
+a shape your monitor does not have, pick a window of that shape in the game (Options, Video, page 2,
+no restart), or set in `games\work\wiz8wide.ini` either `[Display] Mode=window` with
+`ScreenWidth=1920`, `ScreenHeight=1080` (a 16:9 window), or `[Canvas] Width=854`, which shows that
+canvas between black bars. Check the last `W=` in `wiz8wide.log`, and pass the same width to the
+helper: `. scripts\play\hybrid_session.ps1 -CanvasW 854`. The click helpers assume the game covers the
+whole primary screen (borderless/fullscreen), so for automated runs prefer `[Canvas] Width=854`.
 Options: gear button at the bottom left (`Click640 -52 465` at W=768), then the page buttons
 on the left; the Video page has a second page with display mode and resolution and a third with the frame rate limit.
 

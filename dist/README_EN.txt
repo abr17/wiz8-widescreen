@@ -2,9 +2,9 @@ Wizardry 8 Widescreen
 =====================
 
 Native widescreen for Wizardry 8: the 2D interface and the 3D view are drawn
-wide (32:9, 21:9, 16:9, 16:10, 3:2 and the original 4:3), new wide loading
-screens, borderless window, window and fullscreen modes, display settings inside
-the game.
+to fit your screen, whatever its shape from 4:3 to 32:9, and nothing is
+stretched. New wide loading screens, borderless window, window and fullscreen
+modes, display settings inside the game.
 
 Requirements
 ------------
@@ -146,7 +146,8 @@ distance is on the first Video page (1.0 = as the original, up to 2.0, or
 Unlimited: the haze reaches the level's far edge, so the whole level shows; the
 frame rate may drop), monster speed on the first page of the general options
 (the first button of Options).
-Changes apply at once; if the aspect ratio changes, restart the game.
+Changes apply at once, in the middle of a game too, whatever the new shape of the
+screen.
 Third page: frame rate limit (30 / 60 / 120 or Unlimited, default 60). The 2001 engine
 moves the party a step per frame: at higher rates tall ledges and stairs get harder to
 climb; if a doorstep will not let you in, take a run-up or set 30.
@@ -164,10 +165,16 @@ change or be removed in a later version. There are six switches:
 - "Map Mouse Controls": on the map the mouse wheel zooms and dragging with the
   left button moves the map; a single click no longer zooms in, a double click
   does.
-- "Original Bug Fixes": fixes of the original game's own bugs. For now: the
-  silent crash after about 20 loads of Arnika Road, Trynton and a few other
-  places in one session, the crash when the window is closed with Alt+F4, a
-  small memory leak on every load, and gaps in walls seen from a few spots.
+- "Original Bug Fixes": fixes of the original game's own bugs: the silent crash
+  after about 20 loads of Arnika Road, Trynton and a few other places in one
+  session, the crash when the window is closed with Alt+F4, a small memory leak
+  on every load, gaps in walls seen from a few spots; bonuses that add up to more
+  than 127 and turned into a penalty; the Dark Savant in the swamp, stuck after a
+  load; Al-Sedexus, who refused a party of women because of a recruited man; a
+  Charm that made a friend count as hostile; the wrong resistance against Toxic
+  Cloud; the count of an item in the backpack; a backfired spell that stalled the
+  fight. Two of the fixes make the game harder: Magic Screen now works for
+  monsters too, and getting caught stealing in a shop costs reputation.
 - "Alternative Game Tick": at any frame rate the party moves, and stairs and the
   Umpani doorsteps are climbed, as in the original at 30 fps; monsters, lights,
   damage numbers and sound fades no longer speed up or slow down with the frame
@@ -178,6 +185,12 @@ change or be removed in a later version. There are six switches:
   load a game.
 - "Skip Exit Advertisement": the game ends at once, without the picture "This is
   no time for a slow PC" that waits for a key.
+Bugs of the original that end the game, leave it stuck or destroy something for
+good are always fixed, whatever the switches: several crashes, broken save files,
+loot lost at a save, companions who vanished, Return to Portal to a wrong place,
+Sergeant Rubble's training course, Bela on Ascension Peak and the locked controls
+after the last fight. The full list is in the release notes on GitHub. The tooltips
+have also lost the original's green: a gold frame everywhere, plain white letters.
 
 To switch the patch off without removing it: in wiz8ws.ini, section [General],
 set Enabled=0. The game's own code then runs unchanged, but the game still draws

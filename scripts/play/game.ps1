@@ -32,8 +32,8 @@ function Start-Wiz8([string[]]$Args = @()) {
 #   raw      — without the mouse patch (1 pixel = 1 unit, top-left corner);
 #   stretch  — with the patch, UI stretched to the full screen;
 #   centered — with the patch, 4:3 UI centered;
-#   canvas   — Wiz8Runtime.exe with a wide canvas (wiz8wide.ini): a canvas of width
-#              $script:CanvasW stretched to the full screen, the 640x480 window at its center.
+#   canvas   — with a wide canvas (wiz8wide.ini): a canvas of width $script:CanvasW on the full
+#              screen (CanvasViewInOutput in Canvas.cpp), the 640x480 window at its center.
 $script:Layout = 'stretch'
 $script:CanvasW = 768   # Wiz8Runtime: the W value from wiz8wide.log
 function To-Screen([int]$x, [int]$y) {
@@ -41,9 +41,14 @@ function To-Screen([int]$x, [int]$y) {
     switch ($script:Layout) {
         'raw' { return @($x, $y) }
         'canvas' { $W = $script:CanvasW; $ox = [int](($W - 640) / 2)
+                   # the picture: the whole screen, or between black bars when the shape differs
+                   $vw = $b.Width; $vh = $b.Height; $across = 480 * $vw
+                   if ($across -gt $W * $vh) { $vw = [math]::Floor($W * $vh / 480) }
+                   elseif ($across -le ($W - 2) * $vh) { $vh = [math]::Ceiling($across / $W) }
+                   $left = [math]::Floor(($b.Width - $vw) / 2); $top = [math]::Floor(($b.Height - $vh) / 2)
                    # center of the canvas pixel (as CanvasCanvasToScreen in Canvas.cpp)
-                   return @([int][math]::Floor((2 * ($x + $ox) + 1) * $b.Width / (2 * $W)),
-                            [int][math]::Floor((2 * $y + 1) * $b.Height / 960)) }
+                   return @([int]($left + [math]::Floor(((2 * ($x + $ox) + 1 - $W) * $vh + 480 * $vw) / 960)),
+                            [int]($top + [math]::Floor((2 * $y + 1) * $vh / 960))) }
         'stretch' { return @([int][math]::Ceiling($x * $b.Width / 640 + 1), [int][math]::Ceiling($y * $b.Height / 480 + 1)) }
         'centered' { $bw = [int][math]::Round(640 * $b.Height / 480); $ox = [int](($b.Width - $bw) / 2)
                      return @([int]($ox + [math]::Ceiling($x * $bw / 640) + 1), [int][math]::Ceiling($y * $b.Height / 480 + 1)) }

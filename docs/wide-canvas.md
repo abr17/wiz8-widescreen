@@ -3,8 +3,8 @@
 > Written while the product was `Wiz8Runtime.exe`; the released hybrid uses this same code (the functions from `scripts\hybrid\transplant_wide.json`). Commit hashes in the text are from the `decomp\` repository. The "live test" checklists below were not ticked off item by item; the final 1.0.0 verification is in [releases/1.0.0.md](releases/1.0.0.md).
 
 The "canvas-scope" step from `docs\history\widescreen-source-research.md`: a 2D canvas of width
-**W = 640 / 768 / 856** (height 480; since the ultrawide canvases any width up to 1704, see
-[the section on them](#ultrawide-and-32-canvases-104)), every existing screen is drawn unchanged
+**W = 640 / 768 / 856** (height 480; since 1.0.5 any even width from 640 to 1708, the shape of the
+screen, see [the section on it](#a-canvas-for-every-screen-shape-105)), every existing screen is drawn unchanged
 **centered** with an offset `ox = (W - 640) / 2`, the side bars are black
 (or show the 3D world, where the game shows it anyway), and the mouse hits the right spot.
 
@@ -37,7 +37,7 @@ Two coordinate systems:
 computes exactly the same as the original (this was checked line by line during the change:
 the integer arithmetic was kept the same).
 
-The whole canvas is stretched over the whole output window (2560x1600). So W is chosen by the
+The canvas fills the output window (2560x1600), one scale on both axes. So W is chosen by the
 screen's aspect ratio: at 16:10 the 768x480 canvas is also 16:10, pixels are square, and the 4:3
 game window is not distorted (as in the Centered mode of our DLL).
 
@@ -45,9 +45,11 @@ game window is not distorted (as in the Centered mode of our DLL).
 
 `include\wiz8\canvas.h` + `src\wiz8\engine_code\Canvas.cpp` (comments in Russian):
 
-- `g_canvas_w`, `g_canvas_ox`, `g_canvas_cols` (W/8), `g_canvas_cells` (W/8*60);
+- `g_canvas_w`, `g_canvas_ox`, `g_canvas_cols` (W/8, rounded up), `g_canvas_cells` (columns * 60);
   before initialization - 640/0, as in the original;
 - `CanvasInitialize()` - reads the ini, chooses W, writes `wiz8wide.log`;
+- `CanvasSetForOutput()` - the one place that sets W and everything counted from it;
+- `CanvasViewInOutput()` - where the canvas lies in the output, and the black bars;
 - `CanvasHorPlusEnabled/Applies` - whether Hor+ is enabled and whether the 3D view touches the 4:3 edges;
 - `CanvasInverseWidth()` (1/W), `CanvasSpriteScaleX()` (the same as a float),
   `CanvasSquareTop()` (480/W);
@@ -87,7 +89,7 @@ game window is not distorted (as in the Centered mode of our DLL).
 The game does not re-upload the whole 2D texture every frame; it marks changed 8x8
 cells and uploads only those.
 
-- Arrays `g_tile_dirty_flags`, `g_surface_nodes` - for 107x60 cells; the row stride is
+- Arrays `g_tile_dirty_flags`, `g_surface_nodes` - for 214x60 cells; the row stride is
   `g_canvas_cols` (W/8) instead of 80.
 - `InvalidateRegion` (game coordinates): clamp to the 640 window as before, shift by
   ox, rounding to cells is done in canvas space (at 856 the window starts at x = 108, in
@@ -101,8 +103,8 @@ cells and uploads only those.
 
 ### 4. Rendering: rectangle conversion and 2D sprites
 
-- Helper `MapRectToOutput`: `(x + ox) * width / W` (integer, like the
-  original), for the world under Hor+ - the full width. Used by `RenderScene`, the clear of the
+- Helper `MapRectToOutput`: a rectangle of the canvas in the output, as `CanvasViewInOutput`
+  places it, for the world under Hor+ - the full width. Used by `RenderScene`, the clear of the
   3D area in `RenderFrame`, `SetAutomapScaledViewport`, `SetWorldScaledViewport`.
 - `RenderWorldToSurface` (save thumbnail, automap background) is **left as in the
   original** (the whole output = 0..640): it renders into the whole buffer and copies the whole
@@ -144,12 +146,14 @@ cells and uploads only those.
 Previously (and in the original) one screen pixel = one game unit, so at
 2560x1600 without the DLL the cursor was locked in the top-left corner. Now there are two steps:
 
-1. screen -> canvas: `canvas_x = (screen_x - pic_x) * W / pic_width`, `canvas_y =
-   (screen_y - pic_y) * 480 / pic_height` (rounded down; picture = client area of the game
+1. screen -> canvas: `canvas_x = first + (screen_x - pic_x) / scale`, `canvas_y =
+   (screen_y - pic_y) / scale`, scale = pic_height / 480, first = the part of a canvas pixel out of
+   sight at the left (rounded down, in whole numbers; the picture without the canvas's own black
+   bars, see "A canvas for every screen shape"; picture = client area of the game
    window, in borderless mode the whole screen; in fullscreen mode the render driver
    (`Dll\srDD_D3D11.dll`, since 1.0.3; `FullscreenPresent=borderless`, its default) keeps the
    monitor's mode and fits the chosen resolution into it with black bars, so the picture is
-   the centered rectangle of that resolution's aspect ratio, `OutputRect` in Canvas.cpp, used
+   the centered rectangle of that resolution's aspect ratio, `ShownOutput` in Canvas.cpp, used
    while the output is open in a display mode). Up to 1.0.2 dgVoodoo did the same
    (`ScalingMode = stretched_ar`, with its `CaptureMouse` off: on, it confined the cursor to
    the chosen resolution's size from the top-left corner, 1920x1080 of a 2560x1600 screen, so
@@ -159,10 +163,13 @@ Previously (and in the original) one screen pixel = one game unit, so at
    (`MouseHandler`) and for the wheel, so that hover and click always see the same point.
 
 - **When the conversion is on.** `CanvasMouseMapActive()` = `ox > 0` or
-  `MouseScale=1`. The `MouseScale` key defaults to 1 when W > 640 and 0 when
-  W = 640. So `Width=640` without other keys is **exactly the original**: no
-  scaling, no clamps, `SyncSystemCursor` pins the Windows cursor on every
-  change, the wheel gets the raw `lParam`.
+  `MouseScale=1`. The `MouseScale` key defaults to 1 on every canvas. Up to 1.0.4 it was 0 when W was 640
+  and the game was not in full screen, to keep the original's own mouse code as a
+  reference. But a 4:3 window or monitor is as a rule larger than 640x480: the pointer moved a canvas
+  pixel for every screen pixel, too fast, and beyond the top left 640x480 pixels of a window it was off the
+  picture, with the Windows cursor hidden. On an output of just 640x480 the conversion is the
+  identity. `MouseScale=0` in the ini still gives the original's code (no scaling; at W = 640 no clamps,
+  `SyncSystemCursor` pins the Windows cursor on every change, the wheel gets the raw `lParam`).
 - **Click in a side bar.** A left/right button press while the cursor is in a bar
   (canvas_x < ox or >= ox+640) is dropped by `MouseHandler`: no event, no
   `gfLeft/RightButtonState`. The matching release is also dropped, wherever it
@@ -387,8 +394,8 @@ What to look at (W = 768 unless stated otherwise):
 | 20 | Save, load this save and an old save (made by the original) | they load, thumbnails look the same |
 | 21 | Combat: "surprise attack" flash, dimming | the whole canvas is dimmed, the HUD at its edges included |
 | 22 | Alt+Tab and back | picture intact, black bars, mouse hits |
-| 23 | `Width=640` (without `MouseScale`) | behaves like the build before the change (on 2560x1600 the cursor moves 1:1, as before); log shows `MouseScale=0` |
-| 24 | `Width=640`, `MouseScale=1` | UI stretched to the whole screen as before, but the mouse works across the whole screen |
+| 23 | A 4:3 resolution in a window (e.g. 1600x1200), chosen in the game and at the start; then the full-screen key | the pointer is under the hand all over the picture, as on other shapes; at the window's edge the Windows cursor takes over at once; log shows `W=640`, `MouseScale=1` |
+| 24 | `Width=640` on a wide screen | the 4:3 picture between black bars, the mouse works all over it |
 | 25 | `Width=856` | same as 1-22; especially the right edge of the canvas (7th partial tile: no garbage on the right) and the Bink movie |
 | 26 | `HorPlus=0` at 768 | in the game the bars are black, the world is only in the window, clicks in 3D hit |
 | 27 | Windowed mode (`/WINDOW`, if used) | client area W x 480, mouse hits |
@@ -836,7 +843,7 @@ center.
 |---|---|
 | Name | original name + `_<W>`, same extension: `ARNIKA.STI` -> `ARNIKA_1708.STI` (up to 1.0.3 `ARNIKA_768.STI` and `ARNIKA_856.STI`) |
 | Folder | the same as the original's inside `Data`: `Data\LEVEL LOAD\`, `Data\OPTIONS\` (a separate file next to the game; can also be inside an SLF) |
-| W | 1708: one picture for every canvas, the original at x 534, the game shows the middle columns. A file of another width (720, 768, 856, 1144 or exactly the canvas's) is used only where there is no 1708 one |
+| W | 1708: one picture for every canvas, the original at x 534, the game shows the middle columns. A file of another width (exactly the canvas's, or 720, 768, 856, 1144) is used only where there is no 1708 one |
 | Format | 16-bit STI (RGB 5:6:5, flag `STCI_RGB`, uncompressed), **exactly W x 480**. This is what `scripts\art\artkit.py tosti <png> <original.sti> <output.sti>` produces (the header is taken from the original) and `scripts\finish_levelload.ps1` (removed after 1.0.0, available in git at tag 1.0.0) |
 | Letter case | does not matter (Windows): the game catalog asks for `Data\Level Load\Marten's Bluff.sti`, `MARTEN'S BLUFF_768.STI` will do |
 
@@ -1000,29 +1007,64 @@ checklist); pairs `*_768.STI` / `*_856.STI` in `games\work\Data\LEVEL LOAD\` and
 | W15 | `Width=640` | everything as in the original: no `[WideArt]` in the log, camp 640x480 over the whole screen |
 | W16 | Alt+Tab on the loading screen and in the main menu | after returning, the background is intact across the full width |
 
-## Ultrawide and 3:2 canvases (1.0.4)
+## A canvas for every screen shape (1.0.5)
 
-**Width.** `CanvasWidthForOutput` (`Canvas.cpp`): with `Width=auto` the canvas gets the proportions
-of the output (480 * width / height). The widths that have prepared art are close enough up to
-7 %: the nearest of them is taken. The shapes named in the table are then right within 1 %; the ones
-in between (5:3, 17:9, 1024x600) keep the canvas and the small stretch they had before, with whole
-panels. Any other shape gets the nearest multiple of 8, between 640 and `W8_CANVAS_MAX_W` (1704).
+1.0.4 brought canvases for 3:2, 21:9 and 32:9, six widths in all, and stretched each over the
+screens near its shape, by up to 7 %. Since 1.0.5 every screen gets its own.
 
-| Output | W | Before |
+**The rule.** One scale on both axes, the height of the picture / 480: a canvas pixel is as wide as it
+is high on every screen. `CanvasWidthForOutput` (`Canvas.cpp`) gives the canvas the proportions of
+the output, W = 480 * width / height, rounded up to an even number (the 640 window stands in the
+middle), between 640 and `W8_CANVAS_MAX_W` (1708). An output narrower than 4:3 or wider than 32:9
+gets the nearer of these two and black bars.
+
+This is the usual way of games made for one height. Godot calls it the stretch aspect `keep_height`
+([Multiple resolutions](https://docs.godotengine.org/en/4.5/tutorials/rendering/multiple_resolutions.html)):
+on a wider screen the viewport grows sideways, on a narrower one there are black bars, and the controls hang
+on anchors at the edges. Our second limit, 32:9, is the width the art is drawn for. In Unity it is the
+[Canvas Scaler](https://docs.unity3d.com/2022.2/Documentation/Manual/script-CanvasScaler.html) set to
+"Scale With Screen Size" with the height as the reference. Our anchors are the layouts below.
+
+| Output | W | 1.0.4 |
 |---|---|---|
-| 4:3, 5:4 | 640 | 640 |
-| 3:2 | 720 | 640, stretched by 12.5 % |
+| 4:3 | 640 | 640 |
+| 5:4 (1280x1024) | 640, black bars above and below | 640, stretched by 7 % |
+| 3:2 | 720 | 720 |
 | 16:10 | 768 | 768 |
-| 16:9 (also 1366x768) | 856 | 856 |
-| 21:9: 2560x1080, 3440x1440, 5120x2160, 3840x1600 | 1144 | 856, stretched by about 33 % |
-| 32:9: 3840x1080, 5120x1440, 7680x2160 | 1704 | 856, stretched to twice the width |
-| 3840x1200 | 1536 | 856, stretched by 79 % |
-| 5:3 (1280x768); 1024x600; 4096x2160 | 768; 856; 856 | the same: stretched by 4 %, -4 %, 6 % |
-| 1470x956, 3024x1964, 1728x1117 | 720, stretched by 3 % | 640, stretched by 15 % |
+| 16:9 | 854 | 856, stretched by 0.3 % |
+| 21:9: 2560x1080, 3440x1440, 3840x1600 | 1138, 1148, 1152 | 1144, stretched by up to 0.7 % |
+| 3840x1200 | 1536 | 1536 |
+| 32:9 | 1708 | 1704, stretched by 0.2 % |
+| 5:3 (1280x768); 1024x600; 4096x2160 | 800; 820; 912 | 768; 856; 856, stretched by up to 6 % |
+| 1470x956, 3024x1964 | 740 | 720, stretched by 3 % |
+
+**Where the canvas lies.** `CanvasViewInOutput` is the only place that knows it: the picture inside
+the black bars, and `first`, the canvas x at its left edge. W is rounded up, so up to one canvas pixel on
+each side lies beyond the edge of the screen (0.33 on 16:9), instead of the picture being squeezed by it.
+The canvas layer (`stSurface2D::DrawTiles`), the 3D view (`MapRectToOutput`), the sprites
+(`RenderScene`) and the mouse (`MouseAxes`) all ask it. The last column of the 8x8 cells may be a
+partial one.
+
+**Another shape while the game runs.** Up to 1.0.4 a display setting that needed another W waited for the
+next start. Now `VideoApplyDisplaySettings` applies a change that keeps W at once, as before. Any other
+change leaves the options screen and enters it again (`ReenterOptionsScreen`, `OptionsScreen.cpp`): between
+the two `GameLoop` calls `VideoApplyWaitingDisplaySettings`. At that moment no screen is alive, and every
+screen lays itself out for the canvas when it is entered, so no screen needs code for a change under its
+feet. The main game screen is not on the canvas then either: opening the options takes it down, and it is built
+again on return, for the new W. The order there: close the output, take the new settings, `CanvasSetForOutput`,
+open the output, `ResizeCanvas`.
+
+`ResizeCanvas` (`Video2.cpp`) makes anew what has the canvas's size: the DirectDraw surface, the two views
+of it, the tiles of the layer (`stSurface2D::setSource`), SGP's frame buffer, the plane of the square camera
+and the cursor's brush. The original's functions are split for that into what depends on the device and what
+depends on the size, and both the start and a change call the second part. It is the split of Microsoft's
+Direct3D templates, `CreateDeviceDependentResources` and `CreateWindowSizeDependentResources`
+([DeviceResources](https://github.com/microsoft/DirectXTK/wiki/Using-DeviceResources)). A framed window keeps
+its shape when it is dragged by an edge (`WM_SIZING`, `sgp.cpp`); its size is chosen in the options.
 
 **Screens.** The 3D view takes the whole width. In the main game screen (layout A) the
 radar, the formation, the portraits and the buttons stay at the screen edges, but the middle of the
-HUD gets no wider than on a 16:9 screen, see "HUD wider than 16:9" below. The same limit
+HUD gets no wider than 856, as on a 16:9 screen, see "HUD wider than 16:9" below. The same limit
 (`W8_WINDOW_MAX_W` = 856) holds for the options, the save list and the journal: their rows are read
 across, and a label 1500 px away from its checkbox cannot be. It holds for the map as well: it opens
 with all of the explored land inside the height of its field, so a wider field would be mostly empty.
@@ -1040,23 +1082,32 @@ anchors `W8_ANCHOR_HUD_LEFT` and `W8_ANCHOR_HUD_RIGHT`. For W <= 856 these equal
 **HUD wider than 16:9.** The turn bar, the message log with its tabs and scroll bar, the caption and
 every subscreen at the bottom (spell book, item choice, dialogue, trade, lock, trap) keep the shape
 and the pictures they have on 856, in the middle of the canvas. What lies between them and the parts
-at the edges is drawn by `DrawHudGaps` (`MainGameLayout.cpp`) from `Data\WIDE\HUDGAPS_<W>.STI`, a
-picture of the whole canvas with every piece at its place:
+at the edges is drawn by `DrawHudGaps` (`MainGameLayout.cpp`) from `Data\WIDE\HUDGAPS_1708.STI`, a
+picture of the whole 32:9 canvas with every piece at its place, out of which `LoadHudGaps`
+(`WideArt.cpp`) cuts the gaps of any other:
 
 | Gap | Rows | Between | In it |
 |---|---|---|---|
-| beside the log | 358..449 | radar or formation, and the log | the niche of the lock mechanism; on 32:9 the winged dragon of the skills page in its shadow |
+| beside the log | 358..449 | radar or formation, and the log | the niche of the lock mechanism; with room for it the winged dragon of the skills page in its shadow |
 | beside a subscreen | 358..449 | portrait column and the subscreen, whose panel covers the radar and the formation | the same picture, moved outward |
-| bottom line | 450..479 | buttons and the caption | plain stone |
-| roof | 0..17 | roof buttons and the turn bar | plain stone |
+| bottom line | 450..479 | buttons and the caption | the plain stone of the line itself |
+| roof | 0..17 | roof buttons and the turn bar | the plain stone of the roof itself |
 
-Each gap is `CanvasLayoutOx() - CanvasHudOx()` wide: 144 px on 21:9, 424 px on 32:9, none up to 16:9.
-With the log hidden the gaps beside it are gone with it, as the log's own panel is, and the 3D view
-is seen there. The dragon is only in the 1704 file: the gap of 21:9 would show no more than its head.
-Every canvas between is cut from the 1708 file, which has the niche without a dragon, so none is ever
-cut through. Without the pictures the gaps are filled from the wings' marble. `scripts\art\hud_gaps.py`
-makes them; its stone is the undressed wall `BAREWALL_1708.STI` that `native_wings.py --wide` leaves in its
-out folder, not a `WIDEFRAME` file: those carry the shade and the frame.
+Each gap is `CanvasLayoutOx() - CanvasHudOx()` wide: about 145 px on 21:9, 426 px on 32:9, none up to
+16:9. With the log hidden the gaps beside it are gone with it, as the log's own panel is, and the 3D view
+is seen there. The ends of a niche stay as they are drawn, and stone between them goes. The dragon keeps its size
+in the middle of its niche. A gap narrower than 304 px (canvases under 1464) has no room for it and takes
+`HUDNICHE_1708.STI`, the same picture with the niche empty, so no dragon is ever cut. Without the
+pictures the gaps are filled from the wings' marble. `scripts\art\hud_gaps.py` makes both.
+
+The stone of the bottom line and of the roof is the original's, at its own size. The game holds it
+without the plates and the recess: the plates of the bottom line (`MAIN_BOTTOM_BAR`) are cut from the slab
+`REVIEW\BOTTOMBUTTONBAR`, and the roof (`MAIN_ROOF`) shows the stone of the top strip of
+`AUTOMAP\MAP_BORDER`, both column for column, and the cracks repeat every 128 columns. So the stone goes
+on from the part at the edge of the canvas without a joint and ends at the recess, where the original has
+an edge too. A narrower gap ends earlier, nothing is taken out of its middle. The two recesses keep the
+length they have on 856. On the bottom line the right gap is one column wider (`right_more`): it takes the
+dark joint at the end of the caption's plate (`DrawCaptionPlate`) along to the next plate.
 
 **HUD narrower than the screen.** On a wide monitor the portraits of the two columns are far apart.
 `[Display] MaxHudAspect` (Options, Video, page 3, "HUD width": 4:3 / 16:9 / 21:9, or "Auto", the
@@ -1070,9 +1121,8 @@ opens again, that is on return from the options.
   is the whole canvas and the HUD lies on it. The camera plane follows the rectangle linearly, so
   the horizon stays where it was and what is seen between the parts of the HUD is the same picture.
 - A frame lies round the view beside the HUD: the game's own triple moulding, as round the marble beside
-  the windows, along the monitor's edges and up to the HUD (`WIDE\HUDFRAME_1704.STI`, made by
-  `scripts\art\hud_frame.py`). One file serves every canvas: its left part goes to the left edge, its
-  right part to the right one. `DrawHudFrame` (`Video2.cpp`) puts it into the display buffer wherever
+  the windows, along the monitor's edges and up to the HUD (`ComposeWideHudFrame`, `WideWings.cpp`,
+  from the game's own picture, for a bar of any width from 13 px). `DrawHudFrame` (`Video2.cpp`) puts it into the display buffer wherever
   the game has drawn nothing, not into the work canvas: what the game draws there (a name at the
   pointer) lies on the frame, and the frame is back when it goes.
   Right of the HUD the first 24 columns of the moulding lie in the HUD's shadow (`ShadeHudFrame`), as the
@@ -1093,58 +1143,69 @@ opens again, that is on return from the options.
 - More of the world is drawn than with the HUD at full width, so the frame rate can be lower.
 
 **Pictures.** The main art is one set of 1708x480 pictures (drawn for 32:9; narrower canvases show
-their middle). `FindWideFullscreenArt` takes `<name>_1708.STI` and keeps the columns in the middle,
-1704 of them on 32:9, 856 on 16:9, so pictures of older versions left in a game folder (`_768`,
-`_856`) are not used beside it. Without a 1708 file it takes the one of exactly the canvas width,
-else the narrowest wider one. Pictures with pieces at fixed places (the strips of
-`Data\WIDE\STRETCH`, `LOCKPICKGAPS`) are used only at the exact width of the part they belong to:
-on a canvas wider than 16:9 that is 856.
+their middle). `FindWideFullscreenArt` takes `<name>_1708.STI` and keeps the W columns in the middle,
+so pictures of older versions left in a game folder (`_768`, `_856`) are not used beside it. Without a
+1708 file it takes the one of exactly the canvas width, else the narrowest wider one.
+
+Pictures with pieces at fixed places (the strips of `Data\WIDE\STRETCH`, `LOCKPICKGAPS`) are not cut at the
+sides. A strip is a panel that gets wider with the canvas, up to 16:9: the log, the roof, the caption, the
+panels of the sub-screens, the pages of the options and saves. It grows as a nine-slice picture with tiled sides
+does (CSS `border-image` with `repeat`, Unity's 9-slicing in the draw mode "Tiled"): the left end stays, the right
+end moves out, and the stone between them goes on as wallpaper does. The game's own panels are made that way:
+their dark stone is `MAIN INTERFACE\BASIC_FILL_TEXTURE.PCX`, pixel for pixel, and the frame is laid over it. So a
+wider panel shows more of the same stone, and nothing in it moves but its end. The dark stone passes into itself
+where its columns are the same pixels once more, 207 columns on; the cracked stone of the save page passes into
+itself after 256 columns along the line where the two differ least. The strips of 1.0.1 to 1.0.4 were stitched for
+each width out of pieces of the panel, and the stone leapt from one width to the next.
+
+A strip's file is 856 x 960 and has two layers: rows 0 to 479 hold the panel at its widest without its right end,
+rows 480 to 959 the right end at its place there, 0 = see-through. For a canvas W wide `LoadStrip` (`WideArt.cpp`)
+moves the end 856 - W columns to the left and lays it over the first layer. `scripts\art\stretch_panels.py` makes the
+files; how the stones and the frame's lines go on is described there. The HUD's gaps simply end earlier; the stone
+before the dragon is narrowed along a minimum error boundary cut (Efros and Freeman, "Image Quilting for Texture
+Synthesis and Transfer", SIGGRAPH 2001), one line for all widths (`FindCut`, `CopyCut`).
 
 In all of these pictures the middle 640 columns are the game's own pixels; at most the outer 10 on
 each side are retouched. The menu was drawn 1706 wide, so its still has one repeated column at each
 edge, which no canvas shows. The credits background is the menu picture darkened as the game's own
 one is: each colour times the ratio of the means of the two original pictures (0.249, 0.272, 0.262).
 
-| Files | Widths |
+| Files | Made for |
 |---|---|
 | `LEVEL LOAD\*_<W>.STI` (38), `OPTIONS\INTRO_BG_TEXT_<W>.STI`, `OPTIONS\INTRO_BG_CREDITS_<W>.STI` | 1708 |
 | `WIDE\MENU_ANIM.AVI`, the animated menu (docs/experimental.md) | 1706 |
-| `WIDE\WIDEFRAME_<W>.STI`, marble beside a 640 window | 720, 768, 856, 1144, 1704, 1708 |
-| `WIDE\WIDEFRAME856_<W>.STI`, marble beside an 856 window | 1144, 1704, 1708 |
-| `WIDE\HUDGAPS_<W>.STI`, beside the middle of the HUD | 1144, 1704, 1708 |
-| `WIDE\HUDFRAME_<W>.STI`, the frame beside a HUD narrower than the screen | 1704 |
-| `WIDE\LOCKPICKGAPS_<W>.STI` | 720, 768, 856 |
-| `WIDE\STRETCH\` strips | 720, 768, 856 |
+| `WIDE\WIDEWALL.STI`, the marble beside the windows: both wings side by side, 534 px each, 8 bits | 1708 |
+| `WIDE\HUDGAPS_1708.STI`, `WIDE\HUDNICHE_1708.STI`, beside the middle of the HUD | 1708 |
+| `WIDE\LOCKPICKGAPS_856.STI` | 856 |
+| `WIDE\STRETCH\` strips, two layers | 856 |
 
-At any other width the panels are put together from repeated slices, as before the strips existed,
-and the lock panel's gaps are filled from the wings' marble.
+1.0.4 had a file per width for the wings (`WIDEFRAME_<W>`, `WIDEFRAME856_<W>`), the gaps and the HUD's
+frame, and strips for 720 and 768. The game no longer reads them.
 
 **The marble.** On every canvas with side wings, 3:2 to 32:9, the two wings look like one slab on which the
-window lies (`scripts\art\wing_reliefs.py`, called by `native_wings.py`). The slab is one level below the
-window, darker: 0.74 of the window's marble. Between the two runs a dark gap, 4 px on each side, as
+window lies. `ComposeWideWings` (`WideWings.cpp`) puts it together for the width of the bar at hand, once,
+from one drawing of the marble (`WIDEWALL.STI`) and two of the game's own pictures. A narrower bar shows the
+part of the marble next to the window. The slab is one level below the window, darker: 0.74 of the window's marble. Between the two runs a dark gap, 4 px on each side, as
 between the panels in the upper part of the character's page; it parts the window from the slab also where
 the window has no lit edge of its own (the 640 windows). The light of the game's windows comes from the
 upper left, so on the right the window also throws a soft shadow on the slab, 48 px wide. The slab has the
 triple moulding of the conversation panel as its frame (`NPC INTERACTION\NPC_BOTTOMPANEL` frame 7, its own
 size and corners, 12 px, 13 at the right): along the left and the right edge of the monitor, and along the
-top and the bottom, where it runs on under the window. The 1708 files have no frame, because the game cuts
-them at both sides for the other canvases.
+top and the bottom, where it runs on under the window. A bar narrower than 17 px has no room for the
+moulding: there is only the shaded marble with the gap and, on the right, the window's shadow.
 
-**Reliefs in the wings.** Where a wing of the 21:9 and 32:9 canvases has room for it, its middle has the
-stone relief with which the game itself fills an empty place of its skills page: the winged dragon in
-its frame, `REVIEW\REVIEWSKILLSPAGE` frame 0, set into the marble with a dark groove and a soft shadow
-(`native_wings.py --wide`), in the middle of the wall between window and frame, in the same shade.
-The left one is mirrored inside its frame, so both face the window:
+**Reliefs in the wings.** Where a wing has room for it, its middle has the stone relief with which the game
+itself fills an empty place of its skills page: the winged dragon in its frame, `REVIEW\REVIEWSKILLSPAGE`
+frame 0, set into the marble with a dark groove and a soft shadow, in the middle of the wall between
+window and frame, in the same shade. The left one is mirrored inside its frame, so both face the window:
 
-| Bar beside the window | Relief |
-|---|---|
-| 532 and 424 px (32:9) | the dragon at its own size, 330x165 |
-| 252 px (21:9, 640 window) | the same picture shrunk to 204x102: the game has no smaller dragon in this style |
-| 144 px (21:9, 856 window) | none, plain marble |
+| Bar beside the window | Canvases | Relief |
+|---|---|---|
+| from 375 px | from 1390 beside a 640 window, from 1606 beside an 856 one | the dragon at its own size, 330x165 |
+| 249 to 374 px | from 1138 (21:9), from 1354 | the same picture shrunk to 204x102: the game has no smaller dragon in this style |
+| narrower | | none, plain marble |
 
-They are part of the 1144 and 1704 files. The 1708 files have no relief and no frame, and every
-other canvas wider than 16:9 is cut from them (`FindWideWingsArt`), so a relief is never cut
-through.
+The dragon is drawn after the marble has its width, so it is never cut.
 
 ## 2D layer seams at 128 tile joints (2026-10-12, commit `644b020`)
 
@@ -1184,7 +1245,8 @@ the map with `WideAutomap=0` - the side bars instead of black are covered with d
 marble with a bevel at the window edge. The window looks like part of one stone wall.
 The main game screen (layout A), menu, loading screens and credits are not touched.
 
-**Picture.** `Data\Wide\WideFrame_<W>.sti` (16-bit, W x 480, the center is not
+**Picture.** Since 1.0.5 `Data\Wide\WideWall.sti`, one drawing for every canvas, dressed by the game
+("The marble" above); before, one `WideFrame_<W>.sti` per width (16-bit, W x 480, the center is not
 used). Since 1.0.2 the stone is the game's own marble (no non-native
 art): `scripts\art\native_wings.py` quilts pieces of the inventory marble
 behind the paper doll (`REVIEW\REVIEWITEMPAGE` frame 2), `CG_SKILLS`, `AUTOMAP\MAP_BORDER` and

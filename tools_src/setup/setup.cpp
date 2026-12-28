@@ -59,8 +59,8 @@
 // "*format=2" (or higher): installers that know a lower format then refuse to touch the folder.
 // Window language follows the Windows language: Russian, German, French, otherwise English.
 //
-// Build: tools_src\setup\build.ps1 (llvm-mingw, i686, static, no dependencies; setup.cpp and
-// wine_find.cpp; zip_writer.h, the report file's archive writer, is a header).
+// Build: tools_src\setup\build.ps1 (MSVC, x86, no dependencies but Windows' own C runtime;
+// setup.cpp and wine_find.cpp; zip_writer.h, the report file's archive writer, is a header).
 
 #ifndef UNICODE
 #define UNICODE
@@ -2585,6 +2585,18 @@ std::wstring FileLine(const std::wstring& game, const std::wstring& rel, bool ha
     return line + L"\r\n";
 }
 
+/* The dots per inch Windows draws the primary screen with (96 = 100 %). An information context
+   is all it takes: unlike the screen's device context it can only be asked, not read or drawn on. */
+int ScreenDpi()
+{
+    HDC screen = CreateICW(L"DISPLAY", 0, 0, 0);
+    int dpi = screen ? GetDeviceCaps(screen, LOGPIXELSY) : 0;
+    if (screen) {
+        DeleteDC(screen);
+    }
+    return dpi > 0 ? dpi : 96;
+}
+
 /* what RunReport needs to know of a report: the values the bug report form gets filled in
    with, and whether report.txt names anything left out or cut */
 struct ReportFacts {
@@ -2664,11 +2676,6 @@ bool BuildReport(const std::wstring& game, std::string* archive, ReportFacts* fa
     MEMORYSTATUSEX memory = {};
     memory.dwLength = sizeof(memory);
     GlobalMemoryStatusEx(&memory);
-    HDC screen = GetDC(0);
-    int dpi = screen ? GetDeviceCaps(screen, LOGPIXELSY) : 96;
-    if (screen) {
-        ReleaseDC(0, screen);
-    }
     wchar_t number[64];
     std::wstring text = L"Wizardry 8 Widescreen - problem report\r\n";
     text += L"Made: " + TimeText(now) + L" (local time) by Wiz8WideSetup.exe " + kVersion + L"\r\n\r\n";
@@ -2692,7 +2699,7 @@ bool BuildReport(const std::wstring& game, std::string* archive, ReportFacts* fa
     }
     text += L"\r\n";
     wsprintfW(number, L"%dx%d at %d %%, screens: %d", GetSystemMetrics(SM_CXSCREEN),
-              GetSystemMetrics(SM_CYSCREEN), MulDiv(dpi, 100, 96), GetSystemMetrics(SM_CMONITORS));
+              GetSystemMetrics(SM_CYSCREEN), MulDiv(ScreenDpi(), 100, 96), GetSystemMetrics(SM_CMONITORS));
     text += std::wstring(L"Primary screen: ") + number + L"\r\n";
     wsprintfW(number, L"0x%04x", GetUserDefaultUILanguage());
     text += std::wstring(L"Windows language: ") + number + L"\r\n\r\n";
@@ -3200,12 +3207,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
     cls.hInstance = instance;
     cls.hCursor = LoadCursorW(0, (LPCWSTR)IDC_ARROW);
     cls.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
-    cls.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
+    cls.hIcon = LoadIconW(0, (LPCWSTR)IDI_APPLICATION);
     cls.lpszClassName = L"Wiz8WideSetup";
     RegisterClassW(&cls);
-    HDC screen = GetDC(0);
-    g_dpi = GetDeviceCaps(screen, LOGPIXELSY);
-    ReleaseDC(0, screen);
+    g_dpi = ScreenDpi();
     RECT rect = {0, 0, Dpi(580), Dpi(UnderWine() ? 262 : 246)}; /* see WM_CREATE */
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     AdjustWindowRect(&rect, style, FALSE);

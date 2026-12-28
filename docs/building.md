@@ -22,9 +22,9 @@ The submodules are `third_party\minhook` (`version.dll` does not build without i
 
 | Folder (must contain) | What, where from | Used by |
 |---|---|---|
-| `Tools\llvm-mingw` (`bin\clang.exe`) | llvm-mingw, ucrt build for x86_64 hosts, clang 23.1 — github.com/mstorsjo/llvm-mingw releases | `version.dll` and its export check (`bin\llvm-readobj.exe`), installer, the render driver's ABI check (`bin\llvm-objdump.exe`) |
+| `Tools\llvm-mingw` (`bin\clang.exe`) | llvm-mingw, ucrt build for x86_64 hosts, clang 23.1 — github.com/mstorsjo/llvm-mingw releases | `version.dll` and its export check (`bin\llvm-readobj.exe`), the render driver's ABI check (`bin\llvm-objdump.exe`) |
 | `Tools\cmake` (`bin\cmake.exe`) | CMake 4.4, Windows x64 zip — cmake.org | `version.dll`, port build |
-| `Tools\msvc` (`VC\Tools\MSVC\14.44.35207`, `Windows Kits\10`) | portable MSVC 2022 + Windows SDK 10.0.26100, made by `scripts\build\toolchain\portable-msvc.py` (below) | `wiz8hy.dll`, port, w8diff, the render driver |
+| `Tools\msvc` (`VC\Tools\MSVC\14.44.35207`, `Windows Kits\10`) | portable MSVC 2022 + Windows SDK 10.0.26100, made by `scripts\build\toolchain\portable-msvc.py` (below) | `wiz8hy.dll`, installer, port, w8diff, the render driver |
 | `Tools\zlib\zlib-1.0.4` | zlib 1.0.4 sources (the game links this old version; upstream decomp `config\build-inputs.yml` has its source and hash) | port build |
 | `Tools\git` (`cmd\git.exe`) | MinGit 2.5x — github.com/git-for-windows | everything |
 | `Tools\node` (`node.exe`) | Node.js 24, Windows x64 zip — nodejs.org | `rea` |
@@ -157,8 +157,8 @@ powershell -File scripts\hybrid\build_hybrid.ps1 -Install   # + copy both files 
 The source is `decomp\` (the game code with our changes, [decomp-fork.md](decomp-fork.md)).
 `scripts\hybrid\transplant_wide.json` (the default config) lists which source files are
 compiled (`units`, `auto_units`) and which original functions are replaced (`transplant`,
-296 addresses in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1). Everything else in the DLL is bound
-to the original exe's own functions and data. Needs `Tools\msvc` and `build\vc2022\*.lib` from the port build.
+323 addresses in 1.0.5, 296 in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1).
+Everything else in the DLL is bound to the original exe's own functions and data. Needs `Tools\msvc` and `build\vc2022\*.lib` from the port build.
 Details: [hybrid.md](hybrid.md).
 
 ### Changing game code
@@ -302,19 +302,33 @@ including `Wiz8Logs\` of the diagnostics ([loader.md](loader.md)); an update kee
 by older installers; `*format=2` when uninstall must change) are in the comment at the top of
 `setup.cpp`.
 
-`assets\` holds the game-derived art (121 wide `.STI`, 5 of them the Options art of the
+The installer is built with MSVC, with the Universal CRT of Windows (`/MT`, but `ucrt.lib` instead
+of `libucrt.lib`). That CRT is part of Windows 10 and later; Windows 7 SP1, 8 and 8.1 get it with
+[KB2999226](https://support.microsoft.com/en-us/servicing/os/windows/2020/04/update-for-universal-c-runtime-in-windows).
+`version.dll` and the installers up to 1.0.4 need it too. Those installers were built with
+llvm-mingw, and many antivirus programs took them for a trojan by their form alone: 9 of 70 on
+VirusTotal, and 5 of 70 for an empty program from the same compiler. Of the same sources built
+with MSVC only Microsoft's machine learning still flags some builds and passes others that differ
+in nothing but the time stamp. So check the final files on VirusTotal before a release, report
+what is still flagged to its vendor
+([addresses](https://docs.virustotal.com/docs/false-positive-contacts)), and do not rebuild after
+that: a verdict belongs to one file. The screen's scale is read from an information context
+(`CreateIC`), which can only be asked, not from the screen's device context, as programs that
+capture the screen do.
+
+`assets\` holds the game-derived art (65 wide `.STI`, 5 of them the Options art of the
 experimental category), `Data\OPTIONS\FALCON.STI` (the exit screen, which the Russian
 translation's data lacks), the animated menu video `Data\WIDE\MENU_ANIM.AVI`
 ([experimental.md](experimental.md)), laid out like the game folder. It is not in git (it is made from the game's art). Fill it from a released zip
-(from the release page, or `release\` locally), 1.0.4 or later. Older zips do not give a
-complete `assets\`: they lack the art of the 21:9, 32:9 and 3:2 canvases and the one set of 1708
-pixel wide pictures ([wide-canvas.md](wide-canvas.md), "Ultrawide and 3:2 canvases"), and hold the
+(from the release page, or `release\` locally), 1.0.5 or later. Older zips do not give a
+complete `assets\`: 1.0.4 has the marble and the HUD's stone for single widths instead of the drawings
+for every width, and those before it also lack the one set of 1708 pixel wide pictures ([wide-canvas.md](wide-canvas.md), "A canvas for every screen shape"), and hold the
 `_768` and `_856` pictures it replaced. The package script stops when the menu, a loading screen,
 the wings, the lock panel or the experimental art is missing, and leaves the replaced pictures out:
 
 ```powershell
-pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.4.zip              # assets\ only
-pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.4.zip -Binaries    # + prebuilt DLLs
+pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.5.zip              # assets\ only
+pwsh -File scripts\build\import-release.ps1 -Zip Wiz8Widescreen-1.0.5.zip -Binaries    # + prebuilt DLLs
 ```
 
 It copies `files\Data\` into `assets\` (nothing else: the dgVoodoo files of the zips up to 1.0.2

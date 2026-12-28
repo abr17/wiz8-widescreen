@@ -1,10 +1,10 @@
 # Wizardry 8 Widescreen
 
 Native widescreen patch for **Wizardry 8** (GOG / Steam version 1.2.4, both ship the same
-`Wiz8.exe`). The 2D interface and the 3D view are drawn wide (32:9, 21:9, 16:9, 16:10, 3:2
-and the original 4:3), with new wide loading screens, borderless / window / fullscreen modes
-and display settings inside the game. Current release: **1.0.4**, see
-[docs/releases/1.0.4.md](docs/releases/1.0.4.md).
+`Wiz8.exe`). The 2D interface and the 3D view are drawn to fit the screen, whatever its shape
+from 4:3 to 32:9, and nothing is stretched, with new wide loading screens, borderless / window /
+fullscreen modes and display settings inside the game. Current release: **1.0.5**, see
+[docs/releases/1.0.5.md](docs/releases/1.0.5.md).
 
 The original `Wiz8.exe` is never modified.
 
@@ -17,7 +17,7 @@ scaled to fit.
 What it was tested on: one laptop with an NVIDIA RTX 4080 under Windows 11, where the game was
 played, and Windows Sandbox for the automated checks. AMD and Intel cards, integrated
 graphics, a card that has only feature level 10_0 or 10_1, and Windows 7, 8 and 10 were not
-tried ([docs/releases/1.0.4.md](docs/releases/1.0.4.md) has the details).
+tried ([docs/releases/1.0.5.md](docs/releases/1.0.5.md) has the details).
 
 Wine and Proton (Linux): run `Wiz8WideSetup.exe` with Wine or Proton, in any Wine prefix, and
 press Install; no launch option is needed ([docs/loader.md](docs/loader.md), "Wine and
@@ -50,49 +50,35 @@ video and the art of the Options category "Experimental" were made with generati
 
 ## Screenshots
 
-Each picture shows the same scene three times: the original game (4:3), then the patch at
-16:10 and at 16:9.
+Five scenes, each on five screen shapes one below the other: the original game (4:3), then the
+patch at 16:10, 16:9, 21:9 and 32:9. All pictures of a scene have the same height, so what you
+see at the sides is what a wider screen adds. The animation under each picture is the patch going
+from 4:3 to 32:9: real frames of one running game. Click a picture for the full size.
 
 **Main menu**: the menu art is extended to the full width; the corner shows the patch version.
-![Main menu: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-01-main-menu.jpg)
+![Main menu: original 4:3, patch 16:10, 16:9, 21:9, 32:9](docs/screenshots/compare-01-main-menu.jpg)
 
-**Options**: full-width option pages, with the patch's new settings (view distance and "Unlimited"; display mode and resolution on page 2; frame rate limit and HUD width on page 3).
-![Options: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-02-options.jpg)
+<picture><source type="image/avif" srcset="docs/screenshots/stretch-01-main-menu.avif"><img src="docs/screenshots/stretch-01-main-menu.gif" alt="Main menu: the patch stretched from 4:3 to 32:9" width="100%"></picture>
+
+**Options**: as wide as the screen up to 16:9, with the game's own stone beside them on wider screens; the patch adds settings (view distance and "Unlimited"; display mode and resolution on page 2; frame rate limit and HUD width on page 3).
+![Options: original 4:3, patch 16:10, 16:9, 21:9, 32:9](docs/screenshots/compare-02-options.jpg)
+
+<picture><source type="image/avif" srcset="docs/screenshots/stretch-02-options.avif"><img src="docs/screenshots/stretch-02-options.gif" alt="Options: the patch stretched from 4:3 to 32:9" width="100%"></picture>
 
 **Character sheet**: kept at 4:3 in the centre, on a framed slab of the game's own stone.
-![Character sheet: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-03-character.jpg)
+![Character sheet: original 4:3, patch 16:10, 16:9, 21:9, 32:9](docs/screenshots/compare-03-character.jpg)
 
-**Exploring**: the 3D view grows sideways (Hor+), and the party HUD moves to the screen edges.
-![Exploring: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-04-explore.jpg)
+<picture><source type="image/avif" srcset="docs/screenshots/stretch-03-character.avif"><img src="docs/screenshots/stretch-03-character.gif" alt="Character sheet: the patch stretched from 4:3 to 32:9" width="100%"></picture>
+
+**Exploring**: the 3D view grows sideways (Hor+), and the party HUD moves to the screen edges; the message log stays in the middle.
+![Exploring: original 4:3, patch 16:10, 16:9, 21:9, 32:9](docs/screenshots/compare-04-explore.jpg)
+
+<picture><source type="image/avif" srcset="docs/screenshots/stretch-04-explore.avif"><img src="docs/screenshots/stretch-04-explore.gif" alt="Exploring: the patch stretched from 4:3 to 32:9" width="100%"></picture>
 
 **Combat**: the crab fight on the starting beach, at the end of round 1.
-![Combat: original 4:3, patch 16:10, patch 16:9](docs/screenshots/compare-05-combat.jpg)
+![Combat: original 4:3, patch 16:10, 16:9, 21:9, 32:9](docs/screenshots/compare-05-combat.jpg)
 
-### Ultrawide: 21:9 and 32:9
-
-**Main menu**: menu, credits and loading screens fill the whole width.
-![Main menu: 21:9 and 32:9](docs/screenshots/ultrawide-01-main-menu.jpg)
-
-**Loading screen**: the original picture is in the middle, the parts beside it are new.
-![Loading screen: 21:9 and 32:9](docs/screenshots/ultrawide-02-loading.jpg)
-
-**Exploring**: portraits, radar and buttons are at the screen edges; the message log and the turn bar stay in the middle.
-![Exploring: 21:9 and 32:9](docs/screenshots/ultrawide-03-explore.jpg)
-
-**Combat**: the crab fight at the end of round 1.
-![Combat: 21:9 and 32:9](docs/screenshots/ultrawide-04-combat.jpg)
-
-**HUD width**: set to 16:9 (Options, Video, page 3), portraits, radar and buttons stay together in the middle, and the 3D view goes on beside them.
-![HUD width 16:9 on 21:9 and 32:9](docs/screenshots/ultrawide-08-hud-width.jpg)
-
-**Options**: as wide as on a 16:9 screen, with the game's stone beside them.
-![Options: 21:9 and 32:9](docs/screenshots/ultrawide-05-options.jpg)
-
-**Map**: the same width as the options.
-![Map: 21:9 and 32:9](docs/screenshots/ultrawide-06-map.jpg)
-
-**Character sheet**: kept at 4:3 in the centre.
-![Character sheet: 21:9 and 32:9](docs/screenshots/ultrawide-07-character.jpg)
+<picture><source type="image/avif" srcset="docs/screenshots/stretch-05-combat.avif"><img src="docs/screenshots/stretch-05-combat.gif" alt="Combat: the patch stretched from 4:3 to 32:9" width="100%"></picture>
 
 ## How it works (one minute)
 
@@ -104,7 +90,7 @@ Wiz8.exe (original)  ──loads──>  version.dll   (our proxy: src/, built w
                                      └─loads──>  wiz8hy.dll  (the "hybrid": game functions
                                                  rebuilt from decompiled source with our
                                                  widescreen changes; each one replaces the
-                                                 original function via a jmp patch; 296 in 1.0.4)
+                                                 original function via a jmp patch; 323 in 1.0.5)
 
 sr.dll (original, the    ──loads──>  Dll\srDD_D3D11.dll  (our Direct3D 11 render driver, in
 game's 3D engine)                    place of the game's DirectX 7 driver; the driver's name
@@ -144,7 +130,7 @@ game's 3D engine)                    place of the game's DirectX 7 driver; the d
 | `dist/` | files shipped as-is: `wiz8ws.ini`, `wiz8wide.ini`, `README_*.txt` for players | yes |
 | `scripts/` | build, package, hybrid, test-play, art and analysis scripts, see [scripts/README.md](scripts/README.md) | yes |
 | `docs/` | documentation, see [docs/README.md](docs/README.md) | yes |
-| `decomp/` | game source: the decompilation + our changes; git submodule [abr17/wizardry-8-decomp](https://github.com/abr17/wizardry-8-decomp) at tag `wiz8-widescreen-1.0.4` (not MIT, see above) | yes (submodule) |
+| `decomp/` | game source: the decompilation + our changes; git submodule [abr17/wizardry-8-decomp](https://github.com/abr17/wizardry-8-decomp) at tag `wiz8-widescreen-1.0.5` (not MIT, see above) | yes (submodule) |
 | `assets/` | wide `.STI` art, `FALCON.STI`, laid out like the game folder | no |
 | `games/` | game copies: `reference` (pristine, read-only), `work` (test copy with the patch), `ru` (test copy with the Russian translation) | no |
 | `Tools/` | portable toolchain (llvm-mingw, CMake, portable MSVC, Ghidra, ...) | no |
@@ -190,7 +176,9 @@ checklist. [docs/testing.md](docs/testing.md): test copies, automated play, pitf
 * We fix original-game bugs only when they get in the way of widescreen. The one exception
   is the Options switch "Original Bug Fixes" (`[Experimental] OriginalFixes`, off by default):
   other fixes of the original game's bugs go behind it, and with the switch off the game
-  behaves exactly as the original ([docs/experimental.md](docs/experimental.md)).
+  behaves exactly as the original, but for crashes, dead ends, lost items and the green of the
+  tooltips, which are always fixed
+  ([docs/experimental.md](docs/experimental.md), with the references to the community's patches).
 * Only the official GOG/Steam 1.2.4 exe is supported; unofficial builds (e.g. the Russian
   translation's own exe) are not. The Russian translation's `Data` works with the patch.
 

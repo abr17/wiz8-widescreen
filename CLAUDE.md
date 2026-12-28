@@ -25,7 +25,9 @@ Version number: `VERSION`; what each release holds: `docs\releases\`.
   pure original (`scripts\tools\retail_asm.py`, patch disabled in `wiz8ws.ini`). The one
   exception: other fixes of the original game's bugs go behind the switch
   `[Experimental] OriginalFixes` (Options, "Original Bug Fixes"), which is off by default; with
-  it off the game behaves exactly as the original (`docs\experimental.md`).
+  it off the game behaves exactly as the original, but for bugs that end the game, leave
+  it stuck or destroy something for good and the green of the tooltips, which are always fixed
+  (listed in `docs\experimental.md`).
 
 ## Building and testing
 - `version.dll`: `.\build.ps1 [-Install]`. `wiz8hy.dll`: `powershell -File scripts\hybrid\build_hybrid.ps1 [-Install]`

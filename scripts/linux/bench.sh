@@ -465,25 +465,30 @@ picture_rect() {
     echo "${r:-0 0 $dw $dh}"
 }
 
-# one axis of a canvas pixel on the screen, as CanvasAxisToScreen in Canvas.cpp: the screen
-# pixel at its middle if the game maps that pixel back to it, else the first one inside it (a
-# screen pixel wider than half a canvas pixel can start in the canvas pixel before)
-axis_to_screen() {  # axis_to_screen <canvas pixel> <canvas extent> <screen extent>
-    local s=$(( (2 * $1 + 1) * $3 / (2 * $2) ))
-    (( $1 < 0 || s * $2 / $3 == $1 )) || s=$(( ($1 * $3 + $2 - 1) / $2 ))
+# one axis of a canvas pixel in the picture, as AxisToScreen in Canvas.cpp: the screen pixel at its
+# middle if the game maps that pixel back to it, else the first one inside it (a screen pixel wider
+# than half a canvas pixel can start in the canvas pixel before). The scale is height / 480 on both
+# axes; offset / 960 is where the canvas's first pixel lies (0 or less: a part of it is out of sight)
+axis_to_screen() {  # axis_to_screen <canvas pixel> <picture height> <offset>
+    local s=$(( ((2 * $1 + 1) * $2 + $3) / 960 ))
+    (( $1 < 0 || (960 * s - $3) / (2 * $2) == $1 )) || s=$(( (2 * $1 * $2 + $3 + 959) / 960 ))
     echo "$s"
 }
 
 # a canvas pixel on the screen, as To-Screen 'canvas' in scripts/play/game.ps1
 # (CanvasCanvasToScreen in Canvas.cpp), inside the picture
 to_screen() {  # to_screen <x640> <y640> -> "sx sy W picture"
-    local W ox sx sy px py pw ph pic=
+    local W ox sx sy px py pw ph vw vh pic=
     W=$(canvas_width)
     ox=$(( (W - 640) / 2 ))
     read -r px py pw ph <<<"$(picture_rect)"
     [ "$px $py $pw $ph" = "0 0 $dw $dh" ] || pic="${pw}x${ph}+${px}+${py}"
-    sx=$(( px + $(axis_to_screen $(( $1 + ox )) "$W" "$pw") ))
-    sy=$(( py + $(axis_to_screen "$2" 480 "$ph") ))
+    # the canvas in it, as CanvasViewInOutput: black bars when the shapes differ
+    vw=$pw vh=$ph
+    if (( 480 * pw > W * ph )); then vw=$(( W * ph / 480 ))
+    elif (( 480 * pw <= (W - 2) * ph )); then vh=$(( (480 * pw + W - 1) / W )); fi
+    sx=$(( px + (pw - vw) / 2 + $(axis_to_screen $(( $1 + ox )) "$vh" $(( 480 * vw - W * vh ))) ))
+    sy=$(( py + (ph - vh) / 2 + $(axis_to_screen "$2" "$vh" 0) ))
     (( sx < 0 )) && sx=0; (( sx >= dw )) && sx=$((dw - 1))
     (( sy < 0 )) && sy=0; (( sy >= dh )) && sy=$((dh - 1))
     echo "$sx $sy $W $pic"

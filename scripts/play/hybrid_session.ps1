@@ -5,7 +5,7 @@
 # sets the exe to the retail Wiz8.exe and the mouse layout to the wide canvas, and adds
 # T <name>: a client-area screenshot into docs\screens\tour\<name>.png with the Windows
 # notification corner blanked if a notification is visible (never keep private info in files).
-# The canvas width must match the game's choice (wiz8wide.log, "W="): 768 for 16:10, 856 for 16:9.
+# The canvas width must match the game's choice (wiz8wide.log, the last "W="): 768 for 16:10, 854 for 16:9.
 param([string]$GameDir = (Join-Path $PSScriptRoot '..\..\games\work'), [int]$CanvasW = 768)
 $hsGameDir = (Resolve-Path $GameDir).Path; $hsCanvasW = $CanvasW
 . "$PSScriptRoot\play.ps1"              # dot-sourcing resets GameDir/Exe/CanvasW, so set them after it

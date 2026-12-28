@@ -350,20 +350,19 @@ is written to `wiz8wide.log` next to the exe and to `OutputDebugString`:
 [Canvas]
 Width=auto        ; auto | 640..1704
 HorPlus=1         ; 3D to the canvas edges in modes 0, 1, 6
-;MouseScale=1     ; map screen pixels to canvas pixels (default: 1 when W > 640, 0 when W = 640)
+;MouseScale=1     ; map screen pixels to canvas pixels (default: 1)
 ```
 
 - `auto`: output aspect ratio from `3DVideo.CFG` (lines 2-3; if the file is missing -
-  the desktop size): 4:3 -> 640, 3:2 -> 720, 16:10 -> 768, 16:9 -> 856, 21:9 -> 1144,
-  32:9 -> 1704, others in between (`docs\wide-canvas.md`, the ultrawide section). On our machine 2560x1600 = 1.6 -> **768** (the 768x480 canvas
-  is exactly 16:10, square pixels).
-- Why 856 and not 854: the canvas "dirty" cells are 8x8 pixels, so the width must
-  be divisible by 8. Any other number is rounded up to a multiple of 8 and
-  clamped to 640..1704.
-- Without the file: `Width=auto`, `HorPlus=1`, `MouseScale` by width (1 when W > 640).
-- `Width=640` (without the `MouseScale` key) = behavior before this change: ox = 0,
-  mouse mapping off, all mouse paths are the original code. `MouseScale=1` at
-  640 turns mouse scaling on explicitly (UI stretched, mouse across the whole screen).
+  the desktop size), kept exactly: W = 480 * width / height, rounded up to an even number,
+  640..1708 (`docs\wide-canvas.md`, "A canvas for every screen shape"). On our machine
+  2560x1600 = 1.6 -> **768** (the 768x480 canvas is exactly 16:10, square pixels).
+- Even, because the 640 window stands in the middle. Up to 1.0.4 W was a multiple of 8, the size
+  of the canvas's "dirty" cells, so 16:9 had 856; now the last column of cells may be a partial one.
+- Without the file: `Width=auto`, `HorPlus=1`, `MouseScale=1`.
+- W = 640 on a 4:3 screen: ox = 0, the original's picture. The mouse is mapped into it as on every
+  other canvas; on an output of just 640x480 the mapping changes nothing. On another screen
+  `Width=640` is the 4:3 picture between black bars.
 
 ### How it works (short)
 

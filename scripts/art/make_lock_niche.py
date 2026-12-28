@@ -15,7 +15,6 @@ on load (565 -> 555) exactly the same level remains. Also <out_dir>/preview_<W>.
 import argparse
 import os
 import random
-import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -147,18 +146,12 @@ def gap_from_texture(tex_rows, width, niche, light, x_offset):
     return out
 
 
-def encode(r, g, b):
-    r5, g5, b5 = r >> 3, g >> 3, b >> 3
-    return (r5 << 11) | (min(63, 2 * g5 + 1) << 5) | b5
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('panel0')
     ap.add_argument('out_dir')
     ap.add_argument('--seed', type=int, default=7)
     ap.add_argument('--texture', default='', help='whole generated texture (PNG); without it - niche grain')
-    ap.add_argument('--template', default=artkit.WIDE_TEMPLATE)
     a = ap.parse_args()
     w0, h0, rows = read_png(a.panel0)
     assert h0 == HEIGHT, h0
@@ -187,10 +180,8 @@ def main():
         for y in range(HEIGHT):
             canvas[TOP + y][0:ox] = left[y]
             canvas[TOP + y][ox:2 * ox] = right[y]
-        head = bytearray(open(a.template % W, 'rb').read()[:64])
-        assert struct.unpack_from('<HH', head, 20) == (480, W)
-        data = struct.pack('<%dH' % (W * 480), *[encode(*p) for row in canvas for p in row])
-        open(os.path.join(a.out_dir, 'LOCKPICKGAPS_%d.STI' % W), 'wb').write(bytes(head) + data)
+        artkit.write_sti16(os.path.join(a.out_dir, 'LOCKPICKGAPS_%d.STI' % W), W,
+                           [[artkit.encode(*p) for p in row] for row in canvas])
         prev = [left[y] + [(255, 0, 255)] * 4 + right[y] for y in range(HEIGHT)]
         artkit.write_png(os.path.join(a.out_dir, 'preview_%d.png' % W), 2 * ox + 4, HEIGHT, prev, False)
         print('ok', W, ox)

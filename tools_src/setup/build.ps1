@@ -1,7 +1,9 @@
-# Builds Wiz8WideSetup.exe (x86, static, no dependencies) into build\setup\.
+# Builds Wiz8WideSetup.exe (x86, MSVC) into build\setup\. The compiler's own runtime and the C++
+# library are linked in; the C runtime is the Universal CRT that is part of Windows (Microsoft's
+# "hybrid CRT", as OpenSSL's 50-win-hybridcrt.conf builds it; docs\building.md, "Installer and package").
 # The version comes from VERSION in the repository root (window title, manifest list, file properties).
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '..\..\Tools\env.ps1')
+. (Join-Path $PSScriptRoot '..\..\Tools\msvcenv.ps1')
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $out = Join-Path $root 'build\setup'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -21,13 +23,22 @@ $rc = Join-Path $out 'setup.rc'
 1 VERSIONINFO
 FILEVERSION $numbers
 PRODUCTVERSION $numbers
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0
+FILEOS 0x40004
+FILETYPE 1
+FILESUBTYPE 0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
     BLOCK "040904B0"
     BEGIN
+      VALUE "CompanyName", "abr17"
       VALUE "FileDescription", "Wizardry 8 Widescreen installer"
       VALUE "FileVersion", "$version"
+      VALUE "InternalName", "Wiz8WideSetup"
+      VALUE "LegalCopyright", "Copyright (c) 2026 abr (https://github.com/abr17). MIT License."
+      VALUE "OriginalFilename", "Wiz8WideSetup.exe"
       VALUE "ProductName", "Wizardry 8 Widescreen"
       VALUE "ProductVersion", "$version"
     END
@@ -38,14 +49,16 @@ BEGIN
   END
 END
 "@ | Set-Content -Encoding ascii $rc
-$res = Join-Path $out 'setup_res.o'
-& i686-w64-mingw32-windres $rc -O coff -o $res
-if ($LASTEXITCODE) { throw 'windres failed' }
-# setup.cpp and wine_find.cpp (finding the game under Wine) are compiled and linked together;
-# the clipboard (user32) and the registry (advapi32) are in the default libraries
-& i686-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -s -I $out `
+$res = Join-Path $out 'setup.res'
+& rc.exe /nologo /fo $res $rc
+if ($LASTEXITCODE) { throw 'rc failed' }
+# setup.cpp and wine_find.cpp (finding the game under Wine) are compiled and linked together
+$exe = Join-Path $out 'Wiz8WideSetup.exe'
+& cl.exe /nologo /std:c++17 /permissive- /utf-8 /W3 /O2 /MT /EHsc /guard:cf /DUNICODE /D_UNICODE /DNOMINMAX `
+    "/I$out" "/Fo$out\\" "/Fe$exe" `
     (Join-Path $PSScriptRoot 'setup.cpp') (Join-Path $PSScriptRoot 'wine_find.cpp') $res `
-    -o (Join-Path $out 'Wiz8WideSetup.exe') `
-    -lbcrypt -lcomctl32 -lshell32 -lole32
+    /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /GUARD:CF /RELEASE `
+    /NODEFAULTLIB:libucrt.lib /DEFAULTLIB:ucrt.lib `
+    bcrypt.lib comctl32.lib shell32.lib ole32.lib user32.lib gdi32.lib advapi32.lib
 if ($LASTEXITCODE) { throw 'compile failed' }
-Get-Item (Join-Path $out 'Wiz8WideSetup.exe')
+Get-Item $exe

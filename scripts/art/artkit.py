@@ -9,12 +9,6 @@ import struct
 import sys
 import zlib
 
-# Default place of the .STI header template (a wide frame of the package): the workspace's
-# assets folder, found from this file's own place (scripts\art). The scripts fill in the width
-# with the % operator, so a per-cent sign in the path of the clone itself is doubled here.
-_WORKSPACE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-WIDE_TEMPLATE = os.path.join(_WORKSPACE.replace('%', '%%'), 'assets', 'Data', 'WIDE', 'WIDEFRAME_%d.STI')
-
 
 def read_sti16(path):
     d = open(path, 'rb').read()
@@ -103,6 +97,7 @@ def prep(sti, outdir, W):
     print('ok', name, W)
 
 
+NOISE = 0.3                             # of a level, in the threshold of diffuse
 BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
@@ -133,10 +128,41 @@ def tosti(png, template, out, dither=True):
     print('ok', out, w, h)
 
 
-def read_pcx8(path):
-    """8-bit PCX (one plane, RLE, 256 colours at the end of the file) -> width, height, rows of RGB."""
-    d = open(path, 'rb').read()
-    assert d[0] == 10 and d[2] == 1 and d[3] == 8 and d[65] == 1 and d[-769] == 12, path
+def encode(r, g, b):
+    """8 bits a channel -> 5:6:5 as the game shows its own 8-bit pictures: each channel >> 3; green
+    survives 565 -> 555 on load; an opaque black is the darkest blue (sgp, Create16BPPPalette: black
+    itself is the transparent colour)"""
+    r, g, b = r >> 3, g >> 3, b >> 3
+    return (r << 11) | (min(63, 2 * g + 1) << 5) | (b if r or g or b else 1)
+
+
+def diffuse(rows, first, rng):
+    """rows of colours in levels of 0..31 with fractions -> whole levels, from column `first` on: the
+    rounding error of the brightness goes on to the neighbours, back and forth from row to row (Floyd
+    and Steinberg, 1976), and the threshold is noisy, so an even tone gets grain and not a regular
+    pattern of dots (Ulichney, "Digital Halftoning", MIT Press, 1987). So a slow change of the light has
+    no edges where the level changes. All channels are rounded alike: each for itself, dark stone would get
+    spots of red"""
+    width = len(rows[0])
+    error = [[0.0] * (width + 2) for _ in range(len(rows) + 1)]    # one column more on each side
+    out = [list(row) for row in rows]
+    for y, row in enumerate(rows):
+        step = 1 if y % 2 == 0 else -1
+        for x in range(first, width)[::step]:
+            light = sum(row[x]) / 3
+            wanted = light + error[y][x + 1]
+            level = round(wanted + rng.uniform(-NOISE, NOISE))
+            out[y][x] = tuple(max(0, min(31, round(v - light + level))) for v in row[x])
+            rest = wanted - sum(out[y][x]) / 3
+            error[y][x + 1 + step] += rest * 7 / 16
+            for dx, part in ((-step, 3), (0, 5), (step, 1)):
+                error[y + 1][x + 1 + dx] += rest * part / 16
+    return out
+
+
+def read_pcx8(d):
+    """bytes of an 8-bit PCX (one plane, RLE, 256 colours at the end of the file) -> width, height, rows of RGB."""
+    assert d[0] == 10 and d[2] == 1 and d[3] == 8 and d[65] == 1 and d[-769] == 12
     x0, y0, x1, y1 = struct.unpack_from('<4H', d, 4)
     w, h, stride = x1 - x0 + 1, y1 - y0 + 1, struct.unpack_from('<H', d, 66)[0]
     pal = [tuple(d[len(d) - 768 + i * 3:len(d) - 768 + i * 3 + 3]) for i in range(256)]
@@ -155,14 +181,36 @@ def read_pcx8(path):
 
 
 def write_sti16(path, w, rows565):
-    """16-bit STI, w x 480, from rows of ready 5:6:5 values. Any width: the header is the 856 wide
-    frame's with the sizes written in (for 768 and 856 the bytes are those of their own frames)."""
+    """16-bit STI, 5:6:5, from rows of ready values"""
     h = len(rows565)
-    head = bytearray(open(WIDE_TEMPLATE % 856, 'rb').read()[:64])
-    struct.pack_into('<II', head, 4, w * h * 2, w * h * 2)
-    struct.pack_into('<HH', head, 20, h, w)
+    head = bytearray(64)                        # imgfmt.h, STCIHeader
+    struct.pack_into('<4sIIIIHH', head, 0, b'STCI', w * h * 2, w * h * 2, 0, 0x4, h, w)
+    struct.pack_into('<4I4B', head, 24, 0xf800, 0x7e0, 0x1f, 0, 5, 6, 5, 0)
+    head[44] = 16
     with open(path, 'wb') as f:
         f.write(bytes(head) + struct.pack('<%dH' % (w * h), *[v for row in rows565 for v in row]))
+
+
+def write_sti8(path, palette, rows):
+    """8-bit STI with one picture, ETRLE packed: rows of palette indices, 0 = see-through"""
+    h, w = len(rows), len(rows[0])
+    data = bytearray()
+    for row in rows:
+        x = 0
+        while x < w:
+            n = 1
+            while n < 127 and x + n < w and (row[x + n] == 0) == (row[x] == 0):
+                n += 1
+            data += bytes([0x80 | n]) if row[x] == 0 else bytes([n]) + bytes(row[x:x + n])
+            x += n
+        data.append(0)
+    head = bytearray(64)                        # imgfmt.h, STCIHeader
+    struct.pack_into('<4sIIIIHH', head, 0, b'STCI', w * h, len(data), 0, 0x28, h, w)
+    struct.pack_into('<IH3B', head, 24, 256, 1, 8, 8, 8)
+    head[44] = 8
+    colours = [c for p in list(palette) + [(0, 0, 0)] * (256 - len(palette)) for c in p]
+    with open(path, 'wb') as f:
+        f.write(bytes(head) + bytes(colours) + struct.pack('<IIhhHH', 0, len(data), 0, 0, h, w) + bytes(data))
 
 
 def seamfix(png, out, inner_w=640, fade=48):

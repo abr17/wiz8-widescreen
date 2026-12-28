@@ -2,9 +2,9 @@ Wizardry 8 Widescreen
 =====================
 
 Écran large natif pour Wizardry 8 : l'interface 2D et la vue 3D sont dessinées
-en large (32:9, 21:9, 16:9, 16:10, 3:2 et le 4:3 d'origine), nouveaux écrans de
-chargement larges, fenêtre sans bordure, modes fenêtre et plein écran, réglages
-d'affichage dans le jeu.
+pour votre écran, quel que soit son format de 4:3 à 32:9, et rien n'est étiré.
+Nouveaux écrans de chargement larges, fenêtre sans bordure, modes fenêtre et
+plein écran, réglages d'affichage dans le jeu.
 
 Configuration requise
 ---------------------
@@ -161,8 +161,8 @@ l'original, jusqu'à 2.0, ou Illimité : la brume s'étend jusqu'au bord lointai
 du niveau, et le niveau entier est visible ; la fréquence d'images peut
 baisser), la vitesse des monstres sur la première page des options générales
 (premier bouton des Options).
-Les changements s'appliquent tout de suite ; si le format d'image change,
-relancez le jeu.
+Les changements s'appliquent tout de suite, même en pleine partie et pour un autre
+format d'écran.
 Troisième page : limite d'images (30 / 60 / 120 ou Illimité, 60 par défaut). Le moteur
 de 2001 déplace le groupe d'un pas par image : à fréquence élevée, les hauts rebords et
 les escaliers sont plus difficiles à gravir ; si un seuil ne vous laisse pas entrer,
@@ -182,12 +182,18 @@ six cases à cocher :
 - « Carte à la souris » : sur la carte, la molette zoome et le glisser avec le
   bouton gauche déplace la carte ; un simple clic ne zoome plus, un double-clic
   si.
-- « Corrections du jeu original » : des corrections de bugs du jeu d'origine.
-  Pour l'instant : le plantage silencieux après une vingtaine de chargements
-  d'Arnika Road, de Trynton et de quelques autres lieux en une session, le
-  plantage à la fermeture de la fenêtre avec Alt+F4, une petite fuite de
-  mémoire à chaque chargement et des trous dans les murs vus depuis quelques
-  endroits.
+- « Corrections du jeu original » : des corrections de bugs du jeu d'origine :
+  le plantage silencieux après une vingtaine de chargements d'Arnika Road, de
+  Trynton et de quelques autres lieux en une session, le plantage à la fermeture
+  de la fenêtre avec Alt+F4, une petite fuite de mémoire à chaque chargement, des
+  trous dans les murs vus depuis quelques endroits ; les bonus dont la somme
+  dépasse 127 et qui devenaient un malus ; le Dark Savant du marais, figé après un
+  chargement ; Al-Sedexus, qui refusait un groupe de femmes à cause d'un homme
+  recruté ; Charm, après lequel un ami passait pour hostile ; la mauvaise
+  résistance contre Toxic Cloud ; le nombre d'un objet dans le sac à dos ; un
+  sort raté qui figeait le combat. Deux corrections rendent le jeu plus
+  difficile : Magic Screen agit aussi pour les monstres, et se faire prendre à
+  voler dans un magasin coûte de la réputation.
 - « Cadence de jeu alternative » : à toute fréquence d'images, le groupe se
   déplace, et franchit les escaliers et les seuils du camp umpani, comme
   l'original à 30 images par seconde ; monstres, lumières, chiffres de dégâts
@@ -199,6 +205,14 @@ six cases à cocher :
   entrée dans un niveau ou au prochain chargement.
 - « Pas de publicité en quittant » : le jeu se ferme aussitôt, sans l'image
   « This is no time for a slow PC » qui attend l'appui sur une touche.
+Les bugs de l'original qui arrêtent le jeu, le bloquent ou détruisent quelque
+chose pour de bon sont toujours corrigés, quels que soient les réglages :
+plusieurs plantages, des sauvegardes abîmées, le butin perdu en sauvegardant, des
+compagnons disparus, Return to Portal vers un mauvais endroit, le parcours du
+sergent Rubble, Bela sur Ascension Peak et les commandes bloquées après le dernier
+combat. La liste complète est dans les notes de version sur GitHub. Le vert des
+infobulles de l'original a disparu aussi : cadre doré partout, lettres blanches
+sans contour.
 
 Désactiver le patch sans le retirer : dans wiz8ws.ini, section [General], mettez
 Enabled=0. Le code du jeu lui-même tourne alors sans modification, mais le jeu

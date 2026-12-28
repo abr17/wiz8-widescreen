@@ -14,7 +14,7 @@ see [building.md](building.md)). The list is `scripts\hybrid\transplant_wide.jso
 
 * `units` and `auto_units` - files from `decomp\src` that are compiled in full;
 * `transplant` - addresses of original functions that are replaced by versions from `decomp`
-  (296 of them in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1);
+  (323 of them in 1.0.5, 296 in 1.0.4, 290 in 1.0.3, 289 in 1.0.2, 287 in 1.0.0-1.0.1);
 * `mods_not_transplanted` - functions that carry a "Mod" comment in `decomp` and are deliberately
   not replaced, each with the reason (`"address": "reason"`); see "How to change a game function";
 * `dll_owned_globals` - original variables that deliberately live in the DLL (the enlarged

@@ -54,8 +54,8 @@ other changed functions were replaced already.
 the next time the main menu opens): the main menu background is a looped animation instead
 of the still picture. The video is `Data\WIDE\MENU_ANIM.AVI` (made with generative AI): 1706x480,
 15 frames per second, 225 frames (15 s), 16-bit RGB 5:6:5 in the ZMBV codec (the lossless DOSBox
-capture codec), 16 keyframes, 37 MB. One file serves every canvas: 32:9 shows 1704 of its columns,
-a narrower canvas its middle. (Up to 1.0.3 the file was 856x480, 14 MB.)
+capture codec), 16 keyframes, 37 MB. One file serves every canvas: 32:9 shows all of its columns and
+repeats the outermost one on each side, a narrower canvas shows its middle. (Up to 1.0.3 the file was 856x480, 14 MB.)
 
 How it works:
 
@@ -183,7 +183,8 @@ How it works:
 `[Experimental] OriginalFixes=1` (or the third checkbox; applies at once). The patch does not
 fix the original game's bugs unless they get in the way of widescreen; this one switch is the
 exception: everything found that way goes here, off by
-default, and with the switch off the game behaves exactly as the original.
+default, and with the switch off the game behaves exactly as the original, but for the fixes
+under "Always on" below.
 
 | Bug | Fix |
 |---|---|
@@ -192,6 +193,18 @@ default, and with the switch off the game behaves exactly as the original.
 | Closing the window (Alt+F4, or the X in window mode) crashes on exit (0xC0000005 at 0x00406dcf, `SetFontObjectPalette16BPP`). `WM_DESTROY` runs `ShutdownStandardGamingPlatform` first (fonts, video and memory freed, its flag 0x00650db4 set); then the atexit handler `SGPExit` (0x004017f0) still calls `GameloopExit` (0x004e34b0, the call at 0x0040181b), which sets the palettes of the fonts that are already freed. A quit from the menu runs `SGPExit` first, so there `GameloopExit` comes before the shutdown and nothing crashes. Settings are saved either way (`ShutdownGame` -> `SaveGameConfiguration` runs in the `WM_DESTROY` shutdown). With `Diagnostics=1` every such close wrote a CRASH line and a minidump. | the call goes to a wrapper that skips `GameloopExit` when the shutdown flag is already set |
 | `RefreshRadarMap` (0x005a24a0) and `RefreshFormationBoard` (0x005b1c80) make the radar's map, frame and compass and the formation board's board and compass as SGP video surfaces (`MakeVSurfaceFromVObject`), copy them into sprites (`CreateSpriteFromSurface` copies the pixels) and never delete the surfaces: 5 surfaces leak on every level load (saved-game loads, quick loads), more on every radar show and board refresh. Under dgVoodoo each is a 44 KB file mapping with an open handle (traced in the pure original in the sandbox, 2026-10-23, `build\tmp\load-growth\`, not in git: exactly 5 mappings and 5 handles per quick load, the same with dgVoodoo's software renderer). | both functions are transplanted: they delete the surfaces after making the sprites (`DeleteVideoSurfaceFromIndex`) |
 | The level's region-link lists (`.RLK`, the level editor's precomputed visibility: for each region-grid cell the regions seen from it) miss pieces seen only from the edge of a cell: the editor filed each of its sparse test views under the view's own cell, so a wall part visible from just inside one cell can be named only by the next cell's list. The game then drops that part until the camera crosses into the next cell. Seen in Monastery1: a pale triangle where a wall meets an arch at a corridor's far end, the camera 0.3 units inside its cell; the original game (with dgVoodoo) shows the same hole at the same spot, and it goes away one step forward or with the lists switched off. | the transplanted `W8Octree::CollectVisibleCells` (0x0042fe90) adds the lists of the next cells toward the nearer face on each axis (the 2 x 2 x 2 block of cells around the camera) to the camera cell's list before the region test reads it; the lists only remove what they do not name, so this can only draw more (hidden pieces cost a little drawing time, nothing on screen changes but the missing pieces); while the camera stands in one of the level's region volumes, whose own list the original takes instead of the cell's, nothing is added |
+| "128 overflow bug": the sums of a character's or monster's bonuses (`W8GameplayModifierBlock`: attributes, skills, resistances, regeneration, hit and damage) are signed bytes and wrap, so bonuses that add up to more than 127 become a penalty (items, Haste and Superman together drop Speed to 1). | the transplanted `AccumulateEquipmentModifiers` (0x0050e980), `ApplyModifierBlock` (0x0050f090), `ApplyPartyEffectSlots` (0x0050edc0), `ApplyCombatEffectSlots` (0x0050ef50) and `ApplyEnchantmentModifiers` (0x0050ecc0) add with saturation (the sum stops at 127 or -128, as the processors' own saturating instructions do); the original's limits on the final values (1 to 125) stay |
+| The Dark Savant in the swamp: his speech and the drop of his item (`SwampGasFireItemDrop`, 0x004dacd0) are armed in memory only. After a save and a load in between he stands there for good and the item never drops. | `ResumeSwampSavantScene` (Swamp.cpp), called after a level is loaded, starts the unfinished scene again, as other levels of the game do with theirs; it also frees games saved in that state |
+| Al-Sedexus refuses a woman while a man is in the party, but refuses recruited men as well, so a party of women with a recruited man cannot go on. | the transplanted `EndScriptedPortraitPick` (0x00529c40) counts only the men she can take |
+| Charm on an NPC who already likes the party: disposition and charm are added in a signed byte, the sum wraps past 127 and the NPC counts as hostile while the charm lasts. No fight starts, but a large gift of gold then lowers their opinion of the party (90 to 75 with Anna in Arnika) instead of leaving it alone. | the transplanted `GetNpcDisposition` (0x0050a280) stops at 127 |
+| Toxic Cloud on the party: the duration of the condition is reduced by the resistance of "character -1", the memory before the first character. | the transplanted `TickCombatEffectSlots` (0x005526f0) takes the character who is hit |
+| Magic Screen cast by a monster does nothing: its bonus (`resistance_bonus_all`) is read for characters only. | the transplanted `RebuildMonsterDerivedStats` (0x0050e8c0) adds it to the monster's six resistances. Fights against monsters who cast it get harder |
+| The count of an item in a character's backpack (`CountItemOnCharacter`, 0x005211a0) takes the stack size from the worn item in the slot of the same number. One Covert Flag beside a worn stack of 26 passed for the five flags of the Umpani training. | the backpack's own stack is counted |
+| A spell that backfires on a large level stalls the fight for up to a minute. Its missile should fly back from the monster the spell was meant for, but it starts from a place the code never worked out (`FireMissileSourceToTarget`, 0x00544630, takes another value for "place found"), mostly near the zero point of the level, and the turn waits for it. | a patch of the test at 0x005448f2: the place counts as not found, and the function takes the monster's own, as it does for monsters without a spell point |
+| A shoplifter who is caught loses no reputation: `AttemptNpcItemTrade` (0x005ae2a0) passes the operation and the faction to `ApplyFactionChange` in the wrong order, so nothing happens. A caught pickpocket loses 5 points with the victim's people. | the call at 0x005ae346 goes to a wrapper with the pickpocket's order, the same 5 points. Getting caught in a shop gets dearer |
+
+The bonuses of characters and monsters follow the switch when they are next worked out (equipment,
+a spell or a condition changes, a game is loaded).
 
 Switching on in the middle of a session stops the leak at once, but an array the original has
 already shrunk cannot be repaired: after a long session with the switch off (about 17 or more
@@ -208,12 +221,65 @@ the switch off - 0xC0000005 at 0x00406dcf as the pure original; the menu's Quit 
 code 1 both ways, as before.
 
 How: `ExperimentalInstallOriginalFixes`, called once by `HybridInstall` (src\hybrid\hybrid_main.cpp),
-patches the three spots of the original code, only over their exact original bytes, whatever
+patches the spots of the original code, only over their exact original bytes, whatever
 the switch; the stub and the wrappers check the switch every time they run. `wiz8hy.log` says
 `original fixes: on|off ...; region link close patched, open file array patched, exit after
-window close patched`. The open file bugs were found by a
+window close patched, backfired spell patched, caught shoplifter patched; always: unknown place in a
+monster script patched, frame of the item labels patched`. The open file bugs were found by a
 monitor of the archives' open file counts in the sandbox (`build\tmp\crash-arnika\`, not in
 git): `Levels.slf` gained one open `ARNIKA_STARTERDUNGEON.RLK` per load of the level.
+
+### Always on: crashes, dead ends and lost items
+
+These bugs of the original end the game, leave it stuck or destroy items, companions or saves for
+good, and nobody can want them, so they are fixed whatever the switch, like the start crash with a
+long `PATH`:
+
+| Bug | Fix |
+|---|---|
+| "GroupIndex: ID 0 not found (... Navigator.cpp line 3708)" in the middle of a fight. A monster leaves its group the moment it starts to die, but its navigator still runs, and `W8Navigator::CollectGroupNavigators` (0x00455140) looks the group up. | without a group there is nobody to collect: return. The original makes the same test before one of its six calls |
+| A monster drops its loot at the end of its death animation. A save, a camp or leaving the level before that runs `DestroyUngroupedMonsters` (0x004e5f00), which destroys the monster with everything it carried, in the save and in the running game. | the cleanup first finishes the death as `UpdateMonsters` does (`HandleScriptedNpcDeath`, `DropMonsterLoot`). While the monster whose death plays the ending is dying, the game cannot be saved (the ending's scenes are queued in memory only) |
+| A right click on a monster that vanishes (teleports away) before its window is drawn: "MonsterIndex: ID ... not found (... MonsterInfoDialog.cpp line 497)". | `W8MonsterInfoDialog::Draw` (0x005d6080) closes the window |
+| The party's pool is full (500 items) and an item is held at the pointer while another one arrives (a shop, a theft, a companion's things): the held item stays in the hand but is no longer shown, and the next item taken closes the game (PC Item.cpp line 3560). If the newcomer may not be thrown away, it is overwritten. | `DropUnstoredCharacterItem` (in 0x00522090 and 0x005223a0) puts the newcomer on the ground at the party and takes the old item back the usual way |
+| Repeating the last item or the last spell out of combat closes the game: the item is used at once, and if it was the last one, the checks after it read an empty place (PC Item.cpp line 4003); with the target gone, `FallbackFromUnreachableAction` (0x0056a770) reads the state of a combat that does not exist. | `StartCharacterItemUse` (0x00501790) checks the target before the use; without a combat there is no action to fall back to |
+| Companions vanish for good. A dismissed companion is marked when they go home, and the mark comes off only if that home is the current level. The next time anybody is dismissed, every marked companion on the level is taken out of the game. | `HandleMarkedNpcEvent` (0x0050cf70) clears the marks that are left over, those in old saves too |
+| Return to Portal, and every other move to a noted place, sets the party down at a wrong place after several level changes in a row, sometimes under the floor: tidying the running game's file (`SaveLevelStatus`, 0x00513160) overwrites the noted place with the party's own. | the noted place is kept. The tidied file takes the old one's place in one step, once it is complete; if it cannot, the old one stays |
+| Everything in the backpack of a dead companion is lost when the party leaves them: the loop looks at the worn item of the same number (`StashDepartingCharacterItems`, 0x005223a0). | it looks at the backpack |
+| Remove Curse that backfires closes the game (Health Stamina Mana.cpp line 1067): the curse lowers the caster's spell points before the spell is paid for. | `SpendCharacterSpellPoints` (0x0052b480) takes what is left |
+| The game writes a save over the old one, so a crash, a full disk or a lost process in that moment leaves a file nobody can load. Such a file hides the saves after it from the list, and loading it closes the game. | `SaveGame` (0x005123f0) writes a temporary file and puts it in place of the old save only when it is complete, Microsoft's [documented way](https://learn.microsoft.com/en-us/windows/win32/fileio/deprecation-of-txf); the list (`EnumerateSaveSlots`, 0x00511e70) and `/LOAD` (`FindStartupQuickSave`, 0x00516740) skip broken files. If the disk was full when the party left a level, saving is refused until the next load, because that level is already damaged and would spoil a good save. While another program holds the running game's file (`Saves\CurrentGame.SAV`) the game tries again for half a second and then refuses too; the original saved without the other levels |
+| Sergeant Rubble is sent to his training course while he stands on another level: the monster script names a place the level does not have, and the script reader (0x004c80e0) closes the game. | the reader skips the place (the calls at 0x004c847c, 0x004c9848 and 0x004c9a3c). His move at a rest (`HandleMarkedNpcEvent`) waits until he is on the level |
+| The last fight ends with the controls locked for good. When the Dark Savant dies the game waits for Phoonzang's closing speech, but the speech is dropped when Phoonzang is asleep, paralyzed, unconscious or dying at that moment. | `HandleScriptedNpcDeath` (0x00508d70) wakes him; if he is dying or an enemy, the party goes to the book by itself, the original's own way without him |
+| Bela gets stuck on Ascension Peak, by the pillar at the top of the ramp, and the controls stay locked until he has walked away: for minutes or for good, and the more frames per second the longer. The ramp ends about 8 units short of its landing. The game looks for the floor with one ray, which falls through that seam, so it takes the step back and the speed with it; the first step from rest is 10 units at 30 frames per second, but 2.5 at 60 and 0.02 at 600, too short to get across. | where the ray finds no floor, `W8Navigator::AdjustPosition` (0x00454440) asks the level's own walk grid whether the way goes on, as [navigation meshes](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavInnerWorkings.html) do ("moved and constrained to NavMesh"). At a true ledge the step is refused as before |
+
+### Always on: the green of the tooltips, the line under the top bar
+
+What the original drew wrong, plain to see and of no other effect, so without a switch:
+
+| Bug | Fix |
+|---|---|
+| Ctrl in the inventory labels every item at once, and these labels have a green frame, the ordinary tooltips a gold one. `VideoToolTip` (0x00429290) draws the gold (237,153,84), 0x5499ED as a `COLORREF`. `DrawCampItemLabel` (0x005bbf40) gives `LineDraw` (0x00414390), which takes a 16-bit colour, the low half of that number, 0x99ED: (49,123,107). | the four constants (0x005bc09a, 0x005bc0b6, 0x005bc0d4, 0x005bc0f4) are the same gold as ARGB1555, 0xF66A |
+| The letters of every tooltip, and of these labels, have a dark green outline. It is the font's mark for a shadow (index 1 of `Font10Arial.sti`, (0,54,0)): the mono text renderer puts the shadow's colour in its place, but the tooltips are drawn by the renderer that takes the font's own colours. | the transplanted `LoadFontFile` (0x00406e00) makes the mark of this font black, as the background, the Russian translation's font too |
+| When the party's spells run out (Light, X-Ray, Armorplate, ...), a black line, one row high and as long as their icons were, stays under the top bar until the whole screen is drawn anew. The icons are 19 rows high, the bar that is drawn over them is 18 (`MAIN_ROOF.STI`). | the transplanted `RedrawRoofButtons` (0x00598060) gives the row under the icons back to the 3D view before the icons still in force are drawn |
+
+### References
+
+From the community we took the knowledge that a bug exists; the code of every fix is our own,
+written from the decompiled source.
+
+| Source | Bugs |
+|---|---|
+| [Wizardry 8 Fan Patch 1.28](https://www.old-games.ru/forum/threads/wizardry-8-fan-patch-1-28.104012/) by myoffice91 (also on [RPGHQ](https://mods.rpghq.org/wizardry-8/350301)) | 128 overflow, the Dark Savant in the swamp, Charm on a friendly NPC, Toxic Cloud, Magic Screen, the crash on repeating an item, Return to Portal, broken saves |
+| [Unofficial patch 1.2.6 / 1.2.6.1](https://www.moddb.com/downloads/wizardry-8-unofficial-patch-v1261) (also at [zimlab.com](https://zimlab.com/wizardry/patches.htm)) | 128 overflow |
+| ["Wizardry 8 Bugs"](https://www.zimlab.com/wizardry/recovered/samjack/bugs.html), samjack's site | loot lost at a save, 128 overflow, the Dark Savant in the swamp, vanishing companions, the backfired spell that stalls the fight, Rubble |
+| [Sir-Tech's patch notes of 2001-12-23](https://www.zimlab.com/wizardry/recovered/wolfie/Wiz8Patch.html) | Al-Sedexus; the crash with a full pool and an item in the hand (their list of known issues) |
+| Player reports: [Steam](https://steamcommunity.com/app/245450/discussions/0/45350791860392714), [RPGDot](https://rpgdot.rpgwatch.com/localhost/rpgdot.rpgwatch.com/httpdocs/phpBB2/viewtopicfc01.html?p=211232), [Software Specialties](http://www.softwarespecialties.com/cgi-bin/rpgforum/dcboard.cgi?archive=yes&az=read_count&forum=DCForumID7&om=1526) | "GroupIndex: ID 0 not found" |
+| [GreatMage's explanation on Steam](https://steamcommunity.com/app/245450/discussions/0/6781949392679269031/) | the right click on a vanishing monster |
+| [RPGDot, 2002](https://rpgdot.rpgwatch.com/localhost/rpgdot.rpgwatch.com/httpdocs/phpBB2/viewtopic6ed2-3.html?p=86738): Scorillo, dteowner, Bilbo | vanishing companions |
+| dtgreene on GOG: [the repeated item](https://www.gog.com/forum/wizardry_series/w8_another_assertioncrash), [Remove Curse](https://www.gog.com/forum/wizardry_series/w8_remove_curse_is_strange) | the crash on repeating the last item, Remove Curse |
+| Players on [GOG](https://www.gog.com/forum/wizardry_series/w8_strange_bug_final_battle) and [Steam](https://steamcommunity.com/app/245450/discussions/0/1470842897552543407/) | the locked controls after the last fight |
+| Dopeshow and myoffice91 in the [fan patch's thread](https://www.old-games.ru/forum/threads/wizardry-8-fan-patch-1-28.104012/) | Bela on Ascension Peak, and that the frame rate matters |
+| Sharki84, Horpner Sneed and Target on Steam ([2021](https://steamcommunity.com/app/245450/discussions/0/3114795024898285063/), [2023](https://steamcommunity.com/app/245450/discussions/0/3757726160338177317/)) | Rubble |
+| [wizardry-8-decomp](https://github.com/agluszak/wizardry-8-decomp) by agluszak | the item count in the backpack, a dead companion's backpack; the code every bug was checked against |
 
 ## Alternative Game Tick (`FixedTick.cpp`, `FrameRateFixes.cpp`)
 

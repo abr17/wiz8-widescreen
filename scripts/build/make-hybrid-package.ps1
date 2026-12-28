@@ -48,7 +48,7 @@ function Put([string]$src, [string]$rel) {
     Copy-Item -LiteralPath $src -Destination $dst
 }
 
-& pwsh -NoProfile -File "$root\tools_src\setup\build.ps1" | Out-Null
+& pwsh -NoProfile -File "$root\tools_src\setup\build.ps1" | Out-Host   # cl.exe writes its errors to stdout
 if ($LASTEXITCODE) { throw 'installer build failed' }
 
 # the 83 Bink forwarders of version.dll, each one "binkw32_wiz8wide.<name>" (forwarders.ps1)
@@ -93,23 +93,21 @@ $dgVoodoo = 'DDraw.dll', 'D3DImm.dll', 'dgVoodoo.conf'
 # one for 16:9 (_856); since 1.0.4 one picture (_1708) serves every canvas. An assets\ filled
 # before may still hold the old ones: they are left out too.
 $oldPictures = '^Data\\(LEVEL LOAD\\.+|OPTIONS\\INTRO_BG_(TEXT|CREDITS))_(768|856)\.STI$'
-# Strips of trial builds of 1.0.4 that no canvas reads: wider than 16:9 the _856 ones serve.
-$unusedStrips = '^Data\\WIDE\\(STRETCH\\S[^\\]+|LOCKPICKGAPS)_(1144|1704)\.STI$'
+# Since 1.0.5 the game composes the marble wings, the HUD's gaps and its frame for any canvas from
+# one drawing each, and the panels that get wider out of the 16:9 ones (docs\wide-canvas.md):
+# the files of 1.0.4 for single widths are left out, and so are strips of trial builds for wider ones.
+$unusedArt = '^Data\\WIDE\\(STRETCH\\S[^\\]+_(720|768|1144|1704)|LOCKPICKGAPS_(720|768|1144|1704)|WIDEFRAME(856)?_\d+|HUDGAPS_(1144|1704)|HUDFRAME_1704)\.STI$'
 # Art that an assets\ filled from an older release zip lacks (the experimental features came with
-# 1.0.2, docs\experimental.md; the canvases wider than 16:9 and 3:2 with 1.0.4,
-# docs\wide-canvas.md); without it the game silently falls back.
+# 1.0.2, docs\experimental.md; the art for every canvas width with 1.0.5, docs\wide-canvas.md);
+# without it the game silently falls back.
 foreach ($n in 'MENU_ANIM.AVI', 'OPTIONS_BASE_EXP.STI', 'OPTIONS_BUTTONS_EXP_EN.STI', 'OPTIONS_BUTTONS_EXP_RU.STI',
                'OPTIONS_COMPUTER_EXP.STI', 'OPTIONS_COMPUTER_EXP169.STI',
-               'WIDEFRAME_720.STI', 'WIDEFRAME_1144.STI', 'WIDEFRAME_1704.STI', 'WIDEFRAME_1708.STI',
-               'WIDEFRAME856_1144.STI', 'WIDEFRAME856_1704.STI', 'WIDEFRAME856_1708.STI',
-               'LOCKPICKGAPS_720.STI', 'HUDGAPS_1144.STI', 'HUDGAPS_1704.STI', 'HUDGAPS_1708.STI',
-               'HUDFRAME_1704.STI') {
-    if (-not (Test-Path -LiteralPath "$assets\Data\WIDE\$n")) { throw "assets\Data\WIDE\$n is missing (release zips before 1.0.4 do not have all of the art)" }
+               'WIDEWALL.STI', 'HUDGAPS_1708.STI', 'HUDNICHE_1708.STI', 'LOCKPICKGAPS_856.STI') {
+    if (-not (Test-Path -LiteralPath "$assets\Data\WIDE\$n")) { throw "assets\Data\WIDE\$n is missing (release zips before 1.0.5 do not have all of the art)" }
 }
-foreach ($w in 720, 768, 856) {
-    $strips = @(Get-ChildItem -LiteralPath "$assets\Data\WIDE\STRETCH" -Filter "*_$w.sti" -File)
-    if ($strips.Count -ne 16) { throw "assets\Data\WIDE\STRETCH holds $($strips.Count) strips *_$w.sti, 16 expected (scripts\art\stretch_quilt.py)" }
-}
+# two layers of 856 x 480 pixels and a header; the strips before 1.0.5 have one
+$strips = @(Get-ChildItem -LiteralPath "$assets\Data\WIDE\STRETCH" -Filter '*_856.sti' -File | Where-Object Length -eq (2 * 856 * 480 * 2 + 64))
+if ($strips.Count -ne 16) { throw "assets\Data\WIDE\STRETCH holds $($strips.Count) strips *_856.sti with two layers, 16 expected (scripts\art\stretch_panels.py)" }
 $loading = @(Get-ChildItem -LiteralPath "$assets\Data\LEVEL LOAD" -Filter '*_1708.STI' -File)
 if ($loading.Count -ne 38) { throw "assets\Data\LEVEL LOAD holds $($loading.Count) pictures *_1708.STI, 38 expected" }
 foreach ($n in 'INTRO_BG_TEXT_1708.STI', 'INTRO_BG_CREDITS_1708.STI') {
@@ -120,7 +118,7 @@ foreach ($f in Get-ChildItem -LiteralPath $assets -Recurse -File) {
     $rel = $f.FullName.Substring($assets.Length + 1)
     if ($dgVoodoo -contains $rel) { "left out: assets\$rel (dgVoodoo is not part of the package since 1.0.3)"; continue }
     if ($rel -match $oldPictures) { "left out: assets\$rel (replaced by its _1708 picture since 1.0.4)"; continue }
-    if ($rel -match $unusedStrips) { "left out: assets\$rel (no canvas reads it)"; continue }
+    if ($rel -match $unusedArt) { "left out: assets\$rel (no canvas reads it)"; continue }
     Put $f.FullName $rel; $count++
 }
 Copy-Item -LiteralPath "$root\build\setup\Wiz8WideSetup.exe" -Destination $out

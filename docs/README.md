@@ -17,6 +17,7 @@ Start with the repository [README](../README.md). All documents are in English.
 
 | Release | Notes |
 |---|---|
+| 1.0.5 (2026-12-28) | [releases/1.0.5.md](releases/1.0.5.md): any screen shape from 4:3 to 32:9 without stretching and without a restart, 22 bugs of the original fixed, an installer that far fewer antivirus programs take for malware |
 | 1.0.4 (2026-12-25) | [releases/1.0.4.md](releases/1.0.4.md): canvases for 21:9, 32:9 and 3:2 screens, no more popping far scenery, "Unlimited" view distance, a sky for five levels, the start crash with a long PATH |
 | 1.0.3 (2026-11-14) | [releases/1.0.3.md](releases/1.0.3.md): the patch's own Direct3D 11 render driver instead of dgVoodoo, the start under Wine and Proton, the "Report a problem..." button of the installer |
 | 1.0.2 (2026-10-24) | [releases/1.0.2.md](releases/1.0.2.md): frame rate limit page, experimental switches, memory leak and party death fixes, one installer with a diagnostics checkbox |

@@ -1,10 +1,10 @@
 Wizardry 8 Widescreen
 =====================
 
-Natives Breitbild für Wizardry 8: 2D-Oberfläche und 3D-Ansicht werden breit
-gezeichnet (32:9, 21:9, 16:9, 16:10, 3:2 und das originale 4:3), neue breite
-Ladebildschirme, randloses Fenster, Fenster- und Vollbildmodus,
-Anzeige-Einstellungen im Spiel.
+Natives Breitbild für Wizardry 8: 2D-Oberfläche und 3D-Ansicht werden passend zu
+Ihrem Bildschirm gezeichnet, bei jedem Format von 4:3 bis 32:9, und nichts wird
+verzerrt. Neue breite Ladebildschirme, randloses Fenster, Fenster- und
+Vollbildmodus, Anzeige-Einstellungen im Spiel.
 
 Voraussetzungen
 ---------------
@@ -159,7 +159,7 @@ Sichtweite steht auf der ersten Video-Seite (1.0 = wie im Original, bis 2.0,
 oder Unbegrenzt: der Dunst reicht bis zum fernen Rand des Levels, und das ganze
 Level ist zu sehen; die Bildrate kann sinken), das Monstertempo auf der ersten
 Seite der allgemeinen Optionen (erste Schaltfläche der Optionen).
-Änderungen gelten sofort; ändert sich das Seitenverhältnis, das Spiel neu starten.
+Änderungen gelten sofort, auch mitten im Spiel und bei einem anderen Bildschirmformat.
 Dritte Seite: Bildratenlimit (30 / 60 / 120 oder Unbegrenzt, Standard 60). Die Engine
 von 2001 bewegt die Gruppe pro Bild einen Schritt: Bei hoher Bildrate sind hohe
 Absätze und Treppen schwerer zu erklimmen; lässt eine Schwelle Sie nicht hinein,
@@ -180,11 +180,18 @@ sechs Schalter:
 - "Kartensteuerung per Maus": auf der Karte zoomt das Mausrad, Ziehen mit der
   linken Maustaste verschiebt die Karte; ein einfacher Klick zoomt nicht mehr,
   ein Doppelklick schon.
-- "Fehlerkorrekturen des Originals": Korrekturen von Fehlern des Originalspiels.
-  Bisher: der stille Absturz nach etwa 20 Ladevorgängen von Arnika Road, Trynton
-  und einigen anderen Orten in einer Sitzung, der Absturz beim Schließen des
-  Fensters mit Alt+F4, ein kleines Speicherleck bei jedem Laden und Lücken in
-  Wänden, die man von einigen Stellen aus sieht.
+- "Fehlerkorrekturen des Originals": Korrekturen von Fehlern des Originalspiels:
+  der stille Absturz nach etwa 20 Ladevorgängen von Arnika Road, Trynton und
+  einigen anderen Orten in einer Sitzung, der Absturz beim Schließen des Fensters
+  mit Alt+F4, ein kleines Speicherleck bei jedem Laden, Lücken in Wänden, die man
+  von einigen Stellen aus sieht; Boni, die zusammen mehr als 127 ergeben und zum
+  Abzug wurden; der Dark Savant im Sumpf, der nach dem Laden stehen blieb;
+  Al-Sedexus, die eine Frauengruppe wegen eines angeworbenen Mannes ablehnte;
+  Charm, nach dem ein Freund als Feind zählte; der falsche Widerstand gegen Toxic
+  Cloud; die Zahl eines Gegenstands im Rucksack; ein fehlgeschlagener Zauber, der
+  den Kampf anhielt. Zwei Korrekturen machen das Spiel schwerer: Magic Screen
+  wirkt nun auch bei Monstern, und wer beim Stehlen im Laden erwischt wird,
+  verliert Ansehen.
 - "Alternativer Spieltakt": bei jeder Bildrate bewegt sich die Gruppe und nimmt
   Treppen und die Türschwellen der Umpani wie im Original bei 30 Bildern pro
   Sekunde; Monster, Lichter, Schadenszahlen und Klangüberblendungen werden mit
@@ -195,6 +202,14 @@ sechs Schalter:
   Betreten einer Ebene oder Laden eines Spielstands.
 - "Keine Werbung beim Beenden": das Spiel endet sofort, ohne das Bild "This is no
   time for a slow PC", das auf einen Tastendruck wartet.
+Fehler des Originals, die das Spiel beenden, festfahren oder etwas für immer
+zerstören, sind unabhängig von den Schaltern immer behoben: mehrere Abstürze,
+beschädigte Spielstände, beim Speichern verlorene Beute, verschwundene Gefährten,
+Return to Portal an einen falschen Ort, der Übungsparcours von Sergeant Rubble,
+Bela auf dem Ascension Peak und die gesperrte Steuerung nach dem letzten Kampf.
+Die ganze Liste steht in den Versionshinweisen auf GitHub. Auch das Grün des
+Originals in den Tooltips ist weg: überall ein goldener Rahmen und rein weiße
+Buchstaben.
 
 Patch abschalten, ohne ihn zu entfernen: in wiz8ws.ini im Abschnitt [General]
 Enabled=0 setzen. Der eigene Code des Spiels läuft dann unverändert, das Spiel

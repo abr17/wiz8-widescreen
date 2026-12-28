@@ -739,7 +739,12 @@ the same on Windows and under Wine, the monitor never switches, and nothing stay
 after a crash.
 
 A size the driver does not list (`getDisplayMode` gives -1: the ini edited by hand, another
-monitor) opens borderless for this launch; the ini is not changed. The driver lists the classic
+monitor) opens borderless for this launch, with the canvas of the monitor's shape (a second
+`[Canvas]` line); the ini is not changed, and the Options page marks the mode that is on. After the
+full-screen key in a window of such a size only the output is borderless, the canvas and the mode
+stay the window's, and the key leads back to it (up to 1.0.4 it did not). The key never changes the
+settings; the Options page marks what is on the screen after it, "Fullscreen" or "Window", so the
+other rows can be clicked (`W8OptionsPanel::AddDisplaySettings`). The driver lists the classic
 sizes, every 32-bit mode Windows or Wine reports for the monitor and the desktop size, and the
 Options page offers only sizes it lists (`VideoFullscreenSizeSupported`). The lines in
 `wiz8wide.log`:
