@@ -31,6 +31,10 @@ the open levels that have none, and an exit without the original's full-screen a
 installer has a "Diagnostics mode" checkbox, which records how the game ended
 ([docs/loader.md](docs/loader.md)).
 
+For mod makers: [Wizardry 8 Dev Tools](https://github.com/abr17/wiz8-dev-tools), a separate
+add-on for the driver, adds developer commands to the game: jump to another level, set the time
+of day, list the monsters and items of a level, log the rolls of a fight.
+
 Bug reports: the installer's "Report a problem..." button saves the logs, the settings, the
 crash dumps and a summary of the system as one zip on the Desktop and opens the
 [bug report form](https://github.com/abr17/wiz8-widescreen/issues/new?template=bug_report.yml);
